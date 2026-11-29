@@ -19,6 +19,19 @@ public class MinigameTutorialUI : MonoBehaviour
 
     private Action onContinue;
 
+    /// <summary>Instrucciones: las cuatro señales de phishing que el juego enseña y los controles.</summary>
+    public const string TutorialText =
+        "Cada puerta muestra un correo. Solo una lleva un correo legítimo: elígela.\n\n" +
+        "<b>Revisa estas cuatro señales:</b>\n" +
+        "• <b>Dominio</b>: ¿el remitente es exactamente @tecsupverse.edu.pe? Una letra de más o de menos ya es falso.\n" +
+        "• <b>Urgencia o amenaza</b>: «tu cuenta será eliminada hoy» busca que actúes sin pensar.\n" +
+        "• <b>Pedido de datos o premio</b>: nadie legítimo te pide tu contraseña por correo; desconfía de premios inesperados.\n" +
+        "• <b>Enlace y «Responder a»</b>: mira a dónde lleva realmente el enlace (abajo) y a quién responderías.\n\n" +
+        "<b>Controles del minijuego:</b> Tab ver el correo en grande · " +
+        "mantén F para escanear (1 vez por nivel) · E elegir la puerta.\n" +
+        "Una elección incorrecta o el tiempo agotado reducen la integridad.\n\n" +
+        "Presiona Enter o haz clic en Continuar.";
+
     public bool IsOpen => panel != null && panel.activeSelf;
 
     /// <summary>True mientras algún tutorial está abierto (lo usan otros sistemas, como la tableta).</summary>
@@ -40,16 +53,11 @@ public class MinigameTutorialUI : MonoBehaviour
         onContinue = continuation;
 
         if (titleText != null)
-            titleText.text = "Tutorial de verificación";
+            titleText.text = "Cómo reconocer un correo de phishing";
 
         if (instructionsText != null)
         {
-            instructionsText.text =
-                "1. Observa las tres puertas y revisa la evidencia mostrada.\n" +
-                "2. Apunta con la mira y presiona E para elegir la opción más segura.\n" +
-                "3. Completa los cuatro niveles antes de que termine el tiempo.\n" +
-                "4. Una decisión incorrecta reduce la integridad del intento.\n\n" +
-                "Presiona Enter o haz clic en Continuar.";
+            instructionsText.text = TutorialText;
         }
 
         if (panel != null)
@@ -68,6 +76,7 @@ public class MinigameTutorialUI : MonoBehaviour
 
         Action continuation = onContinue;
         onContinue = null;
+        GameAudio.Play("ui_click", 0.7f);
         Hide();
         SetPlayerFrozen(false);
         RestoreGameplayCursor();

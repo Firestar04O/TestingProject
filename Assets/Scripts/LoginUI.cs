@@ -4,8 +4,16 @@ using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
+/// <summary>
+/// Pantalla de ingreso. El participante escribe su nombre y la contraseña común de la sesión.
+/// Al entrar se abre una sesión nueva con ese nombre (ver SessionMetricsRecorder.BeginSession).
+/// También muestra el aviso de que TecsupVerse es una réplica de entrenamiento.
+/// </summary>
 public class LoginUI : MonoBehaviour
 {
+    public const string TrainingNotice =
+        "TecsupVerse es una réplica de entrenamiento. No es una plataforma oficial: no uses aquí tus contraseñas reales.";
+
     [SerializeField] private TMP_InputField usernameInput;
     [SerializeField] private TMP_InputField passwordInput;
     [SerializeField] private Button loginButton;
@@ -13,6 +21,30 @@ public class LoginUI : MonoBehaviour
 
     [SerializeField] private AuthenticationManager authManager;
     [SerializeField] private SceneController sceneController;
+
+    [Header("Textos")]
+    [SerializeField] private string namePlaceholder = "Escribe tu nombre";
+    [SerializeField] private string passwordPlaceholder = "Contraseña de la sesión";
+    [SerializeField] private bool showTrainingNotice = true;
+
+    private void Start()
+    {
+        if (usernameInput != null && usernameInput.placeholder is TMP_Text namePh)
+            namePh.text = namePlaceholder;
+
+        if (passwordInput != null && passwordInput.placeholder is TMP_Text passPh)
+            passPh.text = passwordPlaceholder;
+
+        if (usernameInput != null)
+            usernameInput.characterLimit = AuthenticationManager.MaxNameLength;
+
+        if (showTrainingNotice)
+            CreateNotice();
+
+        // Al volver del juego (nuevo participante) el cursor debe estar libre.
+        Cursor.lockState = CursorLockMode.None;
+        Cursor.visible = true;
+    }
 
     private void OnEnable()
     {
@@ -68,28 +100,28 @@ public class LoginUI : MonoBehaviour
             return;
         }
 
-        if (string.IsNullOrWhiteSpace(usernameInput.text) || string.IsNullOrEmpty(passwordInput.text))
+        string participantName = AuthenticationManager.NormalizeName(usernameInput.text);
+
+        if (string.IsNullOrEmpty(participantName) || string.IsNullOrEmpty(passwordInput.text))
         {
-            SetStatus("Completa el usuario y la contraseña.");
+            SetStatus("Escribe tu nombre y la contraseña de la sesión.");
             return;
         }
 
         if (loginButton != null)
             loginButton.interactable = false;
 
-        bool success = authManager.ValidateLogin(
-            usernameInput.text.Trim(),
-            passwordInput.text
-        );
+        bool success = authManager.ValidateLogin(participantName, passwordInput.text);
 
         if (success)
         {
-            SetStatus("Acceso validado. Cargando entorno...");
+            SessionMetricsRecorder.BeginSession(participantName);
+            SetStatus($"Hola, {participantName}. Cargando el campus...");
             sceneController.GoToScene("TesisProject");
         }
         else
         {
-            SetStatus("Usuario o contraseña incorrectos.");
+            SetStatus("Contraseña incorrecta. Pídela al facilitador de la sesión.");
             passwordInput.text = string.Empty;
             passwordInput.Select();
             passwordInput.ActivateInputField();
@@ -104,6 +136,34 @@ public class LoginUI : MonoBehaviour
         if (statusText != null)
             statusText.text = message;
 
-        Debug.Log(message);
+        // Nunca se registra la contraseña; el nombre solo se registra al guardar la sesión.
+        GameLog.Verbose("Login", message);
+    }
+
+    // Aviso fijo en la parte inferior de la pantalla de ingreso (se crea en tiempo de ejecución).
+    private void CreateNotice()
+    {
+        Canvas canvas = loginButton != null ? loginButton.GetComponentInParent<Canvas>() : FindFirstObjectByType<Canvas>();
+        if (canvas == null)
+            return;
+
+        canvas = canvas.rootCanvas;
+        var go = new GameObject("AvisoReplica", typeof(RectTransform), typeof(TextMeshProUGUI));
+        go.transform.SetParent(canvas.transform, false);
+        var rect = (RectTransform)go.transform;
+        rect.anchorMin = new Vector2(0.05f, 0f);
+        rect.anchorMax = new Vector2(0.95f, 0f);
+        rect.pivot = new Vector2(0.5f, 0f);
+        rect.anchoredPosition = new Vector2(0f, 16f);
+        rect.sizeDelta = new Vector2(0f, 60f);
+
+        var text = go.GetComponent<TextMeshProUGUI>();
+        text.text = TrainingNotice;
+        text.fontSize = 22;
+        text.alignment = TextAlignmentOptions.Center;
+        text.color = new Color(0.26f, 0.29f, 0.36f, 1f);
+        text.raycastTarget = false;
+        if (statusText != null)
+            text.font = statusText.font;
     }
 }

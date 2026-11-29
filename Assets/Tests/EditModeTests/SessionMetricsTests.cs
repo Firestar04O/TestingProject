@@ -2,7 +2,7 @@ using NUnit.Framework;
 using UnityEngine;
 
 // Pruebas del registro de desempeño (indicador "desempeño durante el minijuego"),
-// de la retroalimentación formativa y de la autenticación con hash.
+// de la retroalimentación formativa y del ingreso con contraseña común (guardada como hash).
 public class SessionMetricsTests
 {
     private float fakeTime;
@@ -121,13 +121,16 @@ public class SessionMetricsTests
     }
 
     [Test]
-    public void Authentication_AcceptsDemoCredentials_AndRejectsOthers()
+    public void Authentication_AcceptsAnyNameWithSharedPassword_AndRejectsOthers()
     {
         var auth = new GameObject().AddComponent<AuthenticationManager>();
 
-        Assert.That(auth.ValidateLogin("gato", "123456789"), Is.True);
-        Assert.That(auth.ValidateLogin("gato", "12345678"), Is.False);
-        Assert.That(auth.ValidateLogin("Gato", "123456789"), Is.False);
+        Assert.That(auth.ValidateLogin("Ana Torres", "admin"), Is.True);
+        Assert.That(auth.ValidateLogin("cualquier nombre", "admin"), Is.True);
+        Assert.That(auth.ValidateLogin("Ana", "Admin"), Is.False, "La contraseña distingue mayúsculas.");
+        Assert.That(auth.ValidateLogin("Ana", "admin1"), Is.False);
+        Assert.That(auth.ValidateLogin("", "admin"), Is.False, "Sin nombre no se entra.");
+        Assert.That(auth.ValidateLogin("   ", "admin"), Is.False);
         Assert.That(auth.ValidateLogin(null, null), Is.False);
 
         Object.DestroyImmediate(auth.gameObject);

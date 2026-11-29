@@ -3,6 +3,9 @@
 // o de la baldosa es el mismo en todas las piezas, sin importar su escala ni sus UV
 // (las paredes del paquete usan un atlas y el techo es un cubo estirado).
 // Iluminación: la misma función PBR del Lit de URP (sombras, luces adicionales, Forward+, SSAO, niebla).
+//
+// Pieza compartida entre salas: con "Dividir por plano" activo, del otro lado del plano se usa un
+// segundo juego de texturas (también triplanar). Así un mismo piso puede verse distinto en dos cuartos.
 Shader "TecsupVerse/TriplanarLit"
 {
     Properties
@@ -20,6 +23,18 @@ Shader "TecsupVerse/TriplanarLit"
         _BlendSharpness("Nitidez de la mezcla entre ejes", Range(1, 32)) = 12
         _MacroStrength("Variación macro (anti-repetición)", Range(0, 1)) = 0.3
         _MacroScale("Escala de la variación macro", Float) = 0.13
+
+        [Header(Pieza compartida entre salas)]
+        [Toggle(_SPLIT_SECOND)] _SplitSecond("Dividir por plano (del otro lado: segundo juego)", Float) = 0
+        _ClipPlane("Plano (normal XYZ, distancia W): primer juego donde dot(n,p)+w >= 0", Vector) = (0, 0, -1, -187)
+        _BaseMap2("2: Albedo", 2D) = "white" {}
+        _BaseColor2("2: Color", Color) = (1, 1, 1, 1)
+        [Normal][NoScaleOffset] _BumpMap2("2: Normal", 2D) = "bump" {}
+        _BumpScale2("2: Intensidad del relieve", Range(0, 2)) = 1
+        [NoScaleOffset] _MaskMap2("2: Máscara", 2D) = "white" {}
+        _TileSize2("2: Unidades de mundo por repetición", Float) = 8
+        _Offset2("2: Desplazamiento en mundo (XYZ)", Vector) = (0, 0, 0, 0)
+        _Smoothness2("2: Suavidad (multiplicador)", Range(0, 2)) = 1
     }
 
     SubShader
@@ -42,11 +57,21 @@ Shader "TecsupVerse/TriplanarLit"
             half _BlendSharpness;
             half _MacroStrength;
             float _MacroScale;
+            float4 _ClipPlane;
+            float4 _BaseMap2_ST;
+            half4 _BaseColor2;
+            half _BumpScale2;
+            float _TileSize2;
+            float4 _Offset2;
+            half _Smoothness2;
         CBUFFER_END
 
-        TEXTURE2D(_BaseMap);  SAMPLER(sampler_BaseMap);
-        TEXTURE2D(_BumpMap);  SAMPLER(sampler_BumpMap);
-        TEXTURE2D(_MaskMap);  SAMPLER(sampler_MaskMap);
+        TEXTURE2D(_BaseMap);   SAMPLER(sampler_BaseMap);
+        TEXTURE2D(_BumpMap);   SAMPLER(sampler_BumpMap);
+        TEXTURE2D(_MaskMap);   SAMPLER(sampler_MaskMap);
+        TEXTURE2D(_BaseMap2);  SAMPLER(sampler_BaseMap2);
+        TEXTURE2D(_BumpMap2);  SAMPLER(sampler_BumpMap2);
+        TEXTURE2D(_MaskMap2);  SAMPLER(sampler_MaskMap2);
 
         struct TriUV
         {
@@ -55,10 +80,10 @@ Shader "TecsupVerse/TriplanarLit"
             float3 s;
         };
 
-        TriUV ComputeTriUV(float3 positionWS, float3 normalWS, float scale)
+        TriUV ComputeTriUV(float3 positionWS, float3 normalWS, float tileSize, float3 offset, float scale)
         {
             TriUV t;
-            float3 p = (positionWS + _Offset.xyz) / max(_TileSize, 0.001) * scale;
+            float3 p = (positionWS + offset) / max(tileSize, 0.001) * scale;
             float3 w = pow(abs(normalWS), _BlendSharpness);
             t.w = w / max(w.x + w.y + w.z, 1e-5);
             t.s = normalWS >= 0 ? 1.0 : -1.0;
@@ -76,11 +101,11 @@ Shader "TecsupVerse/TriplanarLit"
         }
 
         // Normales triplanares con mezcla "whiteout" (Golus, 2017).
-        half3 SampleTriNormal(TriUV t, half3 n)
+        half3 SampleTriNormal(TEXTURE2D_PARAM(bump, samp), half bumpScale, TriUV t, half3 n)
         {
-            half3 tX = UnpackNormalScale(SAMPLE_TEXTURE2D(_BumpMap, sampler_BumpMap, t.x), _BumpScale);
-            half3 tY = UnpackNormalScale(SAMPLE_TEXTURE2D(_BumpMap, sampler_BumpMap, t.y), _BumpScale);
-            half3 tZ = UnpackNormalScale(SAMPLE_TEXTURE2D(_BumpMap, sampler_BumpMap, t.z), _BumpScale);
+            half3 tX = UnpackNormalScale(SAMPLE_TEXTURE2D(bump, samp, t.x), bumpScale);
+            half3 tY = UnpackNormalScale(SAMPLE_TEXTURE2D(bump, samp, t.y), bumpScale);
+            half3 tZ = UnpackNormalScale(SAMPLE_TEXTURE2D(bump, samp, t.z), bumpScale);
             tX.x *= t.s.x; tY.x *= t.s.y; tZ.x *= -t.s.z;
             half3 an = abs(n);
             tX = half3(tX.xy + n.zy, an.x * tX.z);
@@ -88,6 +113,16 @@ Shader "TecsupVerse/TriplanarLit"
             tZ = half3(tZ.xy + n.xy, an.z * tZ.z);
             tX.z *= t.s.x; tY.z *= t.s.y; tZ.z *= t.s.z;
             return normalize(tX.zyx * t.w.x + tY.xzy * t.w.y + tZ.xyz * t.w.z);
+        }
+
+        // true si este punto usa el segundo juego de texturas.
+        bool UseSecondSet(float3 positionWS)
+        {
+            #if defined(_SPLIT_SECOND)
+                return dot(_ClipPlane.xyz, positionWS) + _ClipPlane.w < 0;
+            #else
+                return false;
+            #endif
         }
         ENDHLSL
 
@@ -119,6 +154,7 @@ Shader "TecsupVerse/TriplanarLit"
             #include_with_pragmas "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Fog.hlsl"
             #pragma multi_compile_instancing
             #pragma instancing_options renderinglayer
+            #pragma shader_feature_local _SPLIT_SECOND
 
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
 
@@ -166,22 +202,42 @@ Shader "TecsupVerse/TriplanarLit"
                 float3 positionWS = input.positionWS;
                 half3 geomNormal = normalize(input.normalWS);
 
-                TriUV t = ComputeTriUV(positionWS, geomNormal, 1.0);
-                half4 albedo = SampleTri(TEXTURE2D_ARGS(_BaseMap, sampler_BaseMap), t) * _BaseColor;
-                half4 mask = SampleTri(TEXTURE2D_ARGS(_MaskMap, sampler_MaskMap), t);
+                half4 albedo;
+                half4 mask;
+                half3 normalWS;
+                half smoothMul;
+                float macroTile;
+                float3 macroOffset;
+
+                if (UseSecondSet(positionWS))
+                {
+                    TriUV t2 = ComputeTriUV(positionWS, geomNormal, _TileSize2, _Offset2.xyz, 1.0);
+                    albedo = SampleTri(TEXTURE2D_ARGS(_BaseMap2, sampler_BaseMap2), t2) * _BaseColor2;
+                    mask = SampleTri(TEXTURE2D_ARGS(_MaskMap2, sampler_MaskMap2), t2);
+                    normalWS = SampleTriNormal(TEXTURE2D_ARGS(_BumpMap2, sampler_BumpMap2), _BumpScale2, t2, geomNormal);
+                    smoothMul = _Smoothness2;
+                    macroTile = _TileSize2; macroOffset = _Offset2.xyz;
+                }
+                else
+                {
+                    TriUV t = ComputeTriUV(positionWS, geomNormal, _TileSize, _Offset.xyz, 1.0);
+                    albedo = SampleTri(TEXTURE2D_ARGS(_BaseMap, sampler_BaseMap), t) * _BaseColor;
+                    mask = SampleTri(TEXTURE2D_ARGS(_MaskMap, sampler_MaskMap), t);
+                    normalWS = SampleTriNormal(TEXTURE2D_ARGS(_BumpMap, sampler_BumpMap), _BumpScale, t, geomNormal);
+                    smoothMul = _Smoothness;
+                    macroTile = _TileSize; macroOffset = _Offset.xyz;
+                }
 
                 // Variación de baja frecuencia para que la repetición no se note a distancia.
-                TriUV tm = ComputeTriUV(positionWS, geomNormal, _MacroScale);
+                TriUV tm = ComputeTriUV(positionWS, geomNormal, macroTile, macroOffset, _MacroScale);
                 half macro = SampleTri(TEXTURE2D_ARGS(_MaskMap, sampler_MaskMap), tm).b;
                 albedo.rgb *= lerp(1.0h, 0.78h + macro * 0.44h, _MacroStrength);
-
-                half3 normalWS = SampleTriNormal(t, geomNormal);
 
                 SurfaceData surface = (SurfaceData)0;
                 surface.albedo = albedo.rgb;
                 surface.alpha = 1;
                 surface.metallic = _Metallic;
-                surface.smoothness = saturate(mask.g * _Smoothness);
+                surface.smoothness = saturate(mask.g * smoothMul);
                 surface.occlusion = lerp(1.0h, mask.r, _OcclusionStrength);
                 surface.normalTS = half3(0, 0, 1);
 
@@ -299,6 +355,7 @@ Shader "TecsupVerse/TriplanarLit"
             #pragma vertex DNVert
             #pragma fragment DNFrag
             #pragma multi_compile_instancing
+            #pragma shader_feature_local _SPLIT_SECOND
 
             struct Attributes { float4 positionOS : POSITION; float3 normalOS : NORMAL; UNITY_VERTEX_INPUT_INSTANCE_ID };
             struct Varyings { float4 positionCS : SV_POSITION; float3 positionWS : TEXCOORD0; float3 normalWS : TEXCOORD1; };
@@ -316,8 +373,13 @@ Shader "TecsupVerse/TriplanarLit"
             half4 DNFrag(Varyings input) : SV_Target
             {
                 half3 n = normalize(input.normalWS);
-                TriUV t = ComputeTriUV(input.positionWS, n, 1.0);
-                return half4(SampleTriNormal(t, n), 0.0);
+                if (UseSecondSet(input.positionWS))
+                {
+                    TriUV t2 = ComputeTriUV(input.positionWS, n, _TileSize2, _Offset2.xyz, 1.0);
+                    return half4(SampleTriNormal(TEXTURE2D_ARGS(_BumpMap2, sampler_BumpMap2), _BumpScale2, t2, n), 0.0);
+                }
+                TriUV t = ComputeTriUV(input.positionWS, n, _TileSize, _Offset.xyz, 1.0);
+                return half4(SampleTriNormal(TEXTURE2D_ARGS(_BumpMap, sampler_BumpMap), _BumpScale, t, n), 0.0);
             }
             ENDHLSL
         }

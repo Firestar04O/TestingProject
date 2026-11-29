@@ -1,0 +1,51 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b42b88f2d4660744aad8f5a59cb9660f, type: 3}
+  m_Name: Pretest
+  m_EditorClassIdentifier: Minigame::QuestionnaireDefinition
+  form: Pretest
+  title: "Antes de empezar: \xBFleg\xEDtimo o phishing?"
+  instructions: "Vas a ver 8 correos. Para cada uno, indica si te parece leg\xEDtimo
+    o phishing. No hay penalizaci\xF3n: responde lo que har\xEDas en tu correo real."
+  items:
+  - id: PRE_1_Biblioteca
+    image: {fileID: 21300000, guid: 1713f2b6ee4b14e46915b6c84dbc846b, type: 3}
+    isPhishing: 0
+    signal: 
+  - id: PRE_2_Dominio
+    image: {fileID: 21300000, guid: fd8de6d2f8c35ef46aa243954fe88af1, type: 3}
+    isPhishing: 1
+    signal: dominio
+  - id: PRE_4_Urgencia
+    image: {fileID: 21300000, guid: 7901faeb6fc9f404d8c83d7bf9a1fa04, type: 3}
+    isPhishing: 1
+    signal: urgencia o amenaza
+  - id: PRE_3_Practicas
+    image: {fileID: 21300000, guid: da2872ae6f5256543bccaae22d63ece9, type: 3}
+    isPhishing: 0
+    signal: 
+  - id: PRE_6_Premio
+    image: {fileID: 21300000, guid: 4350ba027f4cb1f4fb038fa3d4ed4c2b, type: 3}
+    isPhishing: 1
+    signal: premio o pedido de datos
+  - id: PRE_5_Charla
+    image: {fileID: 21300000, guid: 97a638d81cc49f3468bfc338dcc52a1c, type: 3}
+    isPhishing: 0
+    signal: 
+  - id: PRE_8_Enlace
+    image: {fileID: 21300000, guid: 2faee17093ed55a48be1f83ff1fbbe50, type: 3}
+    isPhishing: 1
+    signal: "enlace enga\xF1oso"
+  - id: PRE_7_Notas
+    image: {fileID: 21300000, guid: 83d68eb1b663adb4eb811317b6236f53, type: 3}
+    isPhishing: 0
+    signal: 

@@ -71,6 +71,12 @@ public class TimerSystem : MonoBehaviour
             return;
 
         if (displayedSecondTracker.TryGetChangedSecond(currentTime, out int displayedSecond))
+        {
             verificationUI.UpdateTimer(displayedSecond);
+
+            // Tic en los últimos 10 segundos, más fuerte en los últimos 5.
+            if (timerRunning && displayedSecond > 0 && displayedSecond <= 10)
+                GameAudio.Play("tic", displayedSecond <= 5 ? 0.8f : 0.45f, displayedSecond <= 5 ? 1.15f : 1f);
+        }
     }
 }

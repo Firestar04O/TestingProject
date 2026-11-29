@@ -1,0 +1,116 @@
+{
+  "items": [
+    {
+      "id": "PRE_1_Biblioteca",
+      "form": "Pretest",
+      "isPhishing": false,
+      "signal": "",
+      "subject": "Tu préstamo vence el miércoles"
+    },
+    {
+      "id": "PRE_2_Dominio",
+      "form": "Pretest",
+      "isPhishing": true,
+      "signal": "dominio",
+      "subject": "Restablece tu acceso al campus"
+    },
+    {
+      "id": "PRE_3_Practicas",
+      "form": "Pretest",
+      "isPhishing": false,
+      "signal": "",
+      "subject": "Convocatoria de prácticas preprofesionales"
+    },
+    {
+      "id": "PRE_4_Urgencia",
+      "form": "Pretest",
+      "isPhishing": true,
+      "signal": "urgencia o amenaza",
+      "subject": "URGENTE: tu correo será desactivado hoy"
+    },
+    {
+      "id": "PRE_5_Charla",
+      "form": "Pretest",
+      "isPhishing": false,
+      "signal": "",
+      "subject": "Charla: cómo proteger tus cuentas"
+    },
+    {
+      "id": "PRE_6_Premio",
+      "form": "Pretest",
+      "isPhishing": true,
+      "signal": "premio o pedido de datos",
+      "subject": "¡Ganaste un vale de S/ 500!"
+    },
+    {
+      "id": "PRE_7_Notas",
+      "form": "Pretest",
+      "isPhishing": false,
+      "signal": "",
+      "subject": "Notas del primer parcial publicadas"
+    },
+    {
+      "id": "PRE_8_Enlace",
+      "form": "Pretest",
+      "isPhishing": true,
+      "signal": "enlace engañoso",
+      "subject": "Revisa tu horario actualizado"
+    },
+    {
+      "id": "POST_1_Comedor",
+      "form": "Postest",
+      "isPhishing": false,
+      "signal": "",
+      "subject": "Nuevo horario del comedor"
+    },
+    {
+      "id": "POST_2_Dominio",
+      "form": "Postest",
+      "isPhishing": true,
+      "signal": "dominio",
+      "subject": "Confirma tu cuenta del campus"
+    },
+    {
+      "id": "POST_3_Feria",
+      "form": "Postest",
+      "isPhishing": false,
+      "signal": "",
+      "subject": "Feria laboral: empresas confirmadas"
+    },
+    {
+      "id": "POST_4_Urgencia",
+      "form": "Postest",
+      "isPhishing": true,
+      "signal": "urgencia o amenaza",
+      "subject": "Tu matrícula será anulada en 3 horas"
+    },
+    {
+      "id": "POST_5_Encuesta",
+      "form": "Postest",
+      "isPhishing": false,
+      "signal": "",
+      "subject": "Encuesta docente del ciclo (anónima)"
+    },
+    {
+      "id": "POST_6_Premio",
+      "form": "Postest",
+      "isPhishing": true,
+      "signal": "premio o pedido de datos",
+      "subject": "Sorteo: ganaste unos audífonos"
+    },
+    {
+      "id": "POST_7_Carne",
+      "form": "Postest",
+      "isPhishing": false,
+      "signal": "",
+      "subject": "Tu carné universitario está listo"
+    },
+    {
+      "id": "POST_8_Responder",
+      "form": "Postest",
+      "isPhishing": true,
+      "signal": "responder a distinto",
+      "subject": "Re: Entrega del proyecto final"
+    }
+  ]
+}

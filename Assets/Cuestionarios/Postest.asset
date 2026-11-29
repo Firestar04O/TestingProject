@@ -1,0 +1,51 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b42b88f2d4660744aad8f5a59cb9660f, type: 3}
+  m_Name: Postest
+  m_EditorClassIdentifier: Minigame::QuestionnaireDefinition
+  form: Postest
+  title: "Para terminar: \xBFleg\xEDtimo o phishing?"
+  instructions: "Ahora otros 8 correos, distintos de los del juego. Indica si cada
+    uno es leg\xEDtimo o phishing."
+  items:
+  - id: POST_2_Dominio
+    image: {fileID: 21300000, guid: aadfed7b7ab3f534cac9e24281e215a7, type: 3}
+    isPhishing: 1
+    signal: dominio
+  - id: POST_1_Comedor
+    image: {fileID: 21300000, guid: d905205dba7ac2c4aaf7e8e39edd05c0, type: 3}
+    isPhishing: 0
+    signal: 
+  - id: POST_3_Feria
+    image: {fileID: 21300000, guid: 7891d86fcacc71c4d926acfa9b43fd5d, type: 3}
+    isPhishing: 0
+    signal: 
+  - id: POST_4_Urgencia
+    image: {fileID: 21300000, guid: b32b9b53538ebe94a8da03de93cce682, type: 3}
+    isPhishing: 1
+    signal: urgencia o amenaza
+  - id: POST_6_Premio
+    image: {fileID: 21300000, guid: e3075f2c539e0a847bbf40f99215c3ca, type: 3}
+    isPhishing: 1
+    signal: premio o pedido de datos
+  - id: POST_5_Encuesta
+    image: {fileID: 21300000, guid: 2a2fcffc6b7db2f4db6818d2bcffc443, type: 3}
+    isPhishing: 0
+    signal: 
+  - id: POST_7_Carne
+    image: {fileID: 21300000, guid: db5bedaa124a03c4c8cc398c621e9808, type: 3}
+    isPhishing: 0
+    signal: 
+  - id: POST_8_Responder
+    image: {fileID: 21300000, guid: baebb667baf95e24a9d3cc86461d9aca, type: 3}
+    isPhishing: 1
+    signal: responder a distinto

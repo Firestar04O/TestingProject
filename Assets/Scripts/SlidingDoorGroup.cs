@@ -59,6 +59,7 @@ public class SlidingDoorGroup : MonoBehaviour, IInteractable
         if (isLocked)
         {
             FeedbackUI.Message(lockedMessage, 2f);
+            GameAudio.PlayAt("puerta_bloqueada", transform.position, 0.8f);
             return;
         }
         if (isMoving)
@@ -109,7 +110,6 @@ public class SlidingDoorGroup : MonoBehaviour, IInteractable
     // link to each other can't loop forever.
     private void SyncLinkedGroups(bool open)
     {
-        Debug.Log($"[SlidingDoorGroup] {gameObject.name} SyncLinkedGroups(open={open}), linkedGroups count={(linkedGroups == null ? 0 : linkedGroups.Length)}");
 
         if (linkedGroups == null)
             return;
@@ -121,7 +121,6 @@ public class SlidingDoorGroup : MonoBehaviour, IInteractable
                 continue;
             }
 
-            Debug.Log($"[SlidingDoorGroup] {gameObject.name} -> propagating to {linked.gameObject.name}");
 
             if (open)
                 linked.Open(false);
@@ -132,6 +131,7 @@ public class SlidingDoorGroup : MonoBehaviour, IInteractable
     private IEnumerator MoveDoor(bool open)
     {
         isMoving = true;
+        GameAudio.PlayAt("puerta_corrediza", transform.position, 0.9f, open ? 1f : 0.94f);
 
         SetCollidersEnabled(false);
 

@@ -43,6 +43,7 @@ public class PlayerInteractor : MonoBehaviour
             return;
         }
 
+        GameAudio.Play("interactuar", 0.6f);
         currentInteractable.Interact();
     }
 

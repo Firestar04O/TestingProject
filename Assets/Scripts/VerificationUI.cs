@@ -18,6 +18,58 @@ public class VerificationUI : MonoBehaviour
     [SerializeField] private TMP_Text timerText;
     [SerializeField] private TMP_Text integrityText;
     [SerializeField] private Slider integritySlider;
+    [Tooltip("Escaneos disponibles en el nivel. Si queda vacío se crea a partir del texto del tiempo.")]
+    [SerializeField] private TMP_Text scansText;
+
+    private int lastScansLeft = int.MinValue;
+
+    private void Awake()
+    {
+        EnsureScansText();
+    }
+
+    private void Update()
+    {
+        if (scansText == null || hudVerification == null || !hudVerification.activeInHierarchy)
+            return;
+
+        ScannerSystem scanner = ScannerSystem.Instance;
+        if (scanner == null || scanner.MaxScansPerLevel <= 0)
+        {
+            scansText.text = "";
+            return;
+        }
+
+        int left = Mathf.Max(0, scanner.MaxScansPerLevel - scanner.ScansUsedThisLevel);
+        if (left == lastScansLeft)
+            return;
+
+        lastScansLeft = left;
+        scansText.text = left > 0
+            ? $"Escaneos disponibles: {left} (mantén F)"
+            : "Escaneos disponibles: 0";
+    }
+
+    // Copia la línea del tiempo debajo de la barra de integridad y agranda el panel lo justo.
+    private void EnsureScansText()
+    {
+        if (scansText != null || timerText == null || hudVerification == null)
+            return;
+
+        GameObject copy = Instantiate(timerText.gameObject, timerText.transform.parent);
+        copy.name = "ScansText";
+        copy.transform.SetAsLastSibling();
+        scansText = copy.GetComponent<TMP_Text>();
+        scansText.text = "";
+
+        var rect = (RectTransform)copy.transform;
+        var reference = integritySlider != null ? (RectTransform)integritySlider.transform : (RectTransform)timerText.transform;
+        rect.anchoredPosition = new Vector2(rect.anchoredPosition.x, reference.anchoredPosition.y - 36f);
+
+        var panel = hudVerification.transform as RectTransform;
+        if (panel != null)
+            panel.sizeDelta = new Vector2(panel.sizeDelta.x, panel.sizeDelta.y + 34f);
+    }
 
     public void ShowExplorationUI()
     {

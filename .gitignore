@@ -107,3 +107,10 @@ InitTestScene*.unity*
 
 # Auto-generated cache in Assets folder
 /[Aa]ssets/[Ss]ceneDependencyCache*
+
+# Registros de participantes (contienen nombres): nunca se suben al repositorio
+/TecsupVerse_Sesiones/
+
+# Capturas de prueba del editor
+/[Aa]ssets/[Ss]creenshots/
+/[Aa]ssets/[Ss]creenshots.meta

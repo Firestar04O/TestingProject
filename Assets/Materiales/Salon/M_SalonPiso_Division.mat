@@ -1,0 +1,89 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!21 &2100000
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: M_SalonPiso_Division
+  m_Shader: {fileID: 4800000, guid: 667a7abe841fa74489a09364a4412d62, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords:
+  - _SPLIT_SECOND
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 1
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs:
+    - _BaseMap:
+        m_Texture: {fileID: 2800000, guid: bf757f39512a84b4ba8027c3e26dd009, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _BaseMap2:
+        m_Texture: {fileID: 2800000, guid: aa6d43feec5d870448dca370c11a2f89, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _BumpMap:
+        m_Texture: {fileID: 2800000, guid: 21a0fc36b5ccc564781c8f1e8dc6754f, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _BumpMap2:
+        m_Texture: {fileID: 2800000, guid: f41dbe2755b8abf4db1db527abe9e1c4, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _FallbackBump:
+        m_Texture: {fileID: 2800000, guid: d038e9f1734308c4bbd343006847d58b, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _FallbackMap:
+        m_Texture: {fileID: 2800000, guid: d2d753fdabd60e240b6f9a1f4f664682, type: 3}
+        m_Scale: {x: 0.24, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _FallbackMetalGloss:
+        m_Texture: {fileID: 2800000, guid: 6932af5907d8e8341ac1b1eeae8b9736, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _MaskMap:
+        m_Texture: {fileID: 2800000, guid: 039602bda32938b4eb643c0b666c258c, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _MaskMap2:
+        m_Texture: {fileID: 2800000, guid: be5c72b0a152bee4aa0cd5d1a8629910, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    m_Ints: []
+    m_Floats:
+    - _BlendSharpness: 12
+    - _BumpScale: 1
+    - _BumpScale2: 1
+    - _FallbackBumpScale: 0.2
+    - _FallbackSmoothness: 0
+    - _MacroScale: 0.13
+    - _MacroStrength: 0.2
+    - _Metallic: 0
+    - _OcclusionStrength: 1
+    - _Smoothness: 0.85
+    - _Smoothness2: 0.9
+    - _SplitFallback: 1
+    - _SplitSecond: 1
+    - _TileSize: 16
+    - _TileSize2: 64
+    - _WorldClip: 0
+    m_Colors:
+    - _BaseColor: {r: 1, g: 0.92, b: 0.8, a: 1}
+    - _BaseColor2: {r: 1, g: 0.92, b: 0.8, a: 1}
+    - _ClipPlane: {r: 0, g: 0, b: -1, a: -187}
+    - _FallbackColor: {r: 0.9063317, g: 0.9063317, b: 0.9063317, a: 1}
+    - _Offset: {r: 0, g: 0, b: 0, a: 0}
+    - _Offset2: {r: 32, g: 0, b: 190, a: 0}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1

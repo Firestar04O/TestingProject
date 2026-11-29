@@ -41,6 +41,7 @@ public class ScannerSystem : MonoBehaviour
     public bool IsShowingResult { get; private set; }
 
     private Coroutine scanRoutine;
+    private AudioSource scanSound;
     private IScannable currentTarget;
 
     private bool isScanning;
@@ -66,6 +67,7 @@ public class ScannerSystem : MonoBehaviour
         if (!HasScansLeft)
         {
             FeedbackUI.Message("No quedan escaneos en este nivel. Analiza la evidencia y decide.", 2f);
+            GameAudio.Play("puerta_bloqueada", 0.5f, 1.3f);
             return;
         }
 
@@ -82,6 +84,8 @@ public class ScannerSystem : MonoBehaviour
             StopCoroutine(scanRoutine);
 
         isScanning = false;
+        GameAudio.Stop(scanSound);
+        scanSound = null;
 
         if (playerController != null)
             playerController.EnableMovement(true);
@@ -105,7 +109,12 @@ public class ScannerSystem : MonoBehaviour
         if (TabletUI.Instance != null)
             TabletUI.Instance.ShowScanning();
 
+        scanSound = GameAudio.Play("escaneo", 0.7f, 3f / Mathf.Max(0.5f, scanDuration));
+
         yield return new WaitForSeconds(scanDuration);
+
+        GameAudio.Stop(scanSound);
+        scanSound = null;
 
         if (target != null)
         {
@@ -128,6 +137,8 @@ public class ScannerSystem : MonoBehaviour
 
             if (TabletUI.Instance != null)
                 TabletUI.Instance.ShowResult(safe, explanation);
+
+            GameAudio.Play(safe ? "escaneo_seguro" : "escaneo_inseguro", 0.8f);
 
             IsShowingResult = true;
         }

@@ -19,6 +19,8 @@ public class VerificationManager : MonoBehaviour
     [SerializeField] private TimerSystem timerSystem;
     [SerializeField] private SceneController sceneController;
     [SerializeField] private MinigameTutorialUI tutorialUI;
+    [Tooltip("Flujo de la sesión (postest, SUS y pantalla final). Si queda vacío, se busca en la escena.")]
+    [SerializeField] private SessionFlowController sessionFlow;
 
     [Header("Player")]
     [SerializeField] private Transform player;
@@ -39,6 +41,15 @@ public class VerificationManager : MonoBehaviour
     [SerializeField] private float explanationDuration = 4f;
     [Tooltip("Pausa mínima tras una elección incorrecta para leer la explicación antes de regenerar el nivel.")]
     [SerializeField] private float wrongChoiceReadDelay = 3f;
+
+    // Errores para el repaso progresivo: los del intento actual y los de toda la sesión.
+    private readonly System.Collections.Generic.List<EvidenceData> attemptMistakes = new System.Collections.Generic.List<EvidenceData>();
+    private readonly System.Collections.Generic.List<EvidenceData> sessionMistakes = new System.Collections.Generic.List<EvidenceData>();
+    private int attemptTimeouts;
+    private int sessionTimeouts;
+
+    public System.Collections.Generic.IList<EvidenceData> SessionMistakes => sessionMistakes;
+    public int SessionTimeouts => sessionTimeouts;
 
     public bool VerificationActive => verificationActive;
     public bool VerificationCompleted => verificationCompleted;
@@ -147,6 +158,8 @@ public class VerificationManager : MonoBehaviour
 
         ResetPlayerToCheckpoint();
 
+        attemptMistakes.Clear();
+        attemptTimeouts = 0;
         SessionMetricsRecorder.Current.StartAttempt();
         GameLog.Verbose("Verification", "Intento de verificación iniciado.");
 
@@ -204,13 +217,21 @@ public class VerificationManager : MonoBehaviour
         bool correct = selectedDoor.IsCorrectDoor();
         Sprite evidence = selectedDoor.GetEvidenceSprite();
         string evidenceName = evidence != null ? evidence.name : null;
+        EvidenceData evidenceData = selectedDoor.GetEvidenceData();
 
         SessionMetricsRecorder.Current.RecordChoice(
-            selectedDoor.GetDoorType(), evidenceName, correct, CurrentIntegrity);
+            selectedDoor.GetDoorType(), evidenceName, correct, CurrentIntegrity,
+            evidenceData != null ? evidenceData.signals : null);
         GameLog.Verbose("Verification",
             $"Nivel {currentLevelIndex + 1}: eligió {selectedDoor.GetDoorType()} ({evidenceName}) -> {(correct ? "correcta" : "incorrecta")}");
 
         string explanation = SecurityFeedbackCatalog.GetExplanation(selectedDoor);
+
+        if (!correct && evidenceData != null)
+        {
+            attemptMistakes.Add(evidenceData);
+            sessionMistakes.Add(evidenceData);
+        }
 
         if (correct)
             StartCoroutine(HandleCorrectChoice(explanation));
@@ -224,6 +245,7 @@ public class VerificationManager : MonoBehaviour
             timerSystem.StopTimer();
 
         FeedbackUI.Message($"Acceso permitido. {explanation}", explanationDuration);
+        GameAudio.Play("acierto", 0.8f);
 
         yield return new WaitForSeconds(feedbackDelay);
 
@@ -237,6 +259,7 @@ public class VerificationManager : MonoBehaviour
             timerSystem.StopTimer();
 
         FeedbackUI.Message($"Acceso denegado. {explanation}", explanationDuration);
+        GameAudio.Play("error", 0.8f);
 
         if (integritySystem != null)
             integritySystem.TakeDamage();
@@ -311,15 +334,14 @@ public class VerificationManager : MonoBehaviour
         if (timerSystem != null)
             timerSystem.StopTimer();
 
+        // Nada se guarda aquí: el registro se escribe solo si el participante lo acepta en la pantalla final.
         SessionMetrics metrics = SessionMetricsRecorder.Current;
         metrics.Complete();
-        SessionMetricsRecorder.Save();
         GameLog.Info("Verification",
             $"Verificación completada. Aciertos {metrics.CorrectChoices}/{metrics.Choices}, sesión {metrics.SessionCode}.");
 
-        // El código se muestra para que el facilitador lo anote en la hoja del pretest/postest.
         FeedbackUI.Message(
-            $"Verificación completada. Acceso al laboratorio habilitado.\nCódigo de sesión: {metrics.SessionCode}", 6f);
+            "Verificación completada. El laboratorio está abierto: entra y busca tu puesto para terminar.", 6f);
     }
 
     public void FailVerification()
@@ -347,7 +369,6 @@ public class VerificationManager : MonoBehaviour
 
         int strikes = strikeManager != null ? strikeManager.CurrentStrikes : 0;
         SessionMetricsRecorder.Current.FailAttempt(strikes);
-        SessionMetricsRecorder.Save();
         GameLog.Info("Verification", $"Intento fallido ({strikes} acumulados).");
 
         if (strikeManager != null && strikeManager.HasReachedMaxStrikes())
@@ -356,6 +377,14 @@ public class VerificationManager : MonoBehaviour
             // a interactuar con ella durante los 2s de espera de ReturnToLogin y reiniciar la
             // verificación antes de que la escena cambie (BUG-003). Se reactiva recién dentro de
             // ReturnToLogin, justo antes de ir a Login.
+            if (ResolveSessionFlow() != null)
+            {
+                // Postest, SUS y pantalla final (con la opción de guardar) antes de volver al Login.
+                FeedbackUI.Message("Se agotaron los intentos de verificación.", 2f);
+                StartCoroutine(EndSessionAfterFailure());
+                return;
+            }
+
             FeedbackUI.Message("Demasiados intentos fallidos. Regresando al login.", 2f);
 
             StartCoroutine(ReturnToLogin());
@@ -363,10 +392,18 @@ public class VerificationManager : MonoBehaviour
             return;
         }
 
-        if (consoleObject != null)
-            consoleObject.SetActive(true);
+        // Repaso progresivo: cada intento perdido enseña un poco más antes de reintentar.
+        PlayerFreeze.Set(true);
+        ReviewFlow.ShowForStrike(strikes, new System.Collections.Generic.List<EvidenceData>(attemptMistakes), attemptTimeouts, () =>
+        {
+            SessionFlowUI.Instance.Close();
+            PlayerFreeze.Set(false);
 
-        FeedbackUI.Message("Verificación fallida. Puedes intentarlo otra vez.", 2f);
+            if (consoleObject != null)
+                consoleObject.SetActive(true);
+
+            FeedbackUI.Message("Verificación fallida. Vuelve a la consola para intentarlo otra vez.", 3f);
+        });
     }
     public void TimeExpired()
     {
@@ -385,10 +422,13 @@ public class VerificationManager : MonoBehaviour
         if (timerSystem != null)
             timerSystem.StopTimer();
 
+        attemptTimeouts++;
+        sessionTimeouts++;
         SessionMetricsRecorder.Current.RecordTimeout(CurrentIntegrity);
         GameLog.Verbose("Verification", $"Nivel {currentLevelIndex + 1}: tiempo agotado.");
 
         FeedbackUI.Message("Tiempo agotado.", 2f);
+        GameAudio.Play("tiempo_agotado", 0.8f);
 
         if (integritySystem != null)
             integritySystem.TakeDamage();
@@ -408,6 +448,21 @@ public class VerificationManager : MonoBehaviour
 
         choosingLocked = false;
     }
+    private SessionFlowController ResolveSessionFlow()
+    {
+        if (sessionFlow == null)
+            sessionFlow = FindFirstObjectByType<SessionFlowController>();
+        return sessionFlow;
+    }
+
+    private IEnumerator EndSessionAfterFailure()
+    {
+        yield return new WaitForSeconds(2f);
+
+        SessionMetricsRecorder.Current.ReturnedToLogin(strikeManager != null ? strikeManager.CurrentStrikes : 0);
+        sessionFlow.BeginEnd(false);
+    }
+
     private IEnumerator ReturnToLogin()
     {
         yield return new WaitForSeconds(2f);

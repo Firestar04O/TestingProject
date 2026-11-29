@@ -1,0 +1,72 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!21 &2100000
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: M_Techo_SalonVerificacion
+  m_Shader: {fileID: 4800000, guid: 667a7abe841fa74489a09364a4412d62, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords:
+  - _SPLIT_SECOND
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 1
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs:
+    - _BaseMap:
+        m_Texture: {fileID: 2800000, guid: 6688f8d3de51dc345af5ea9d1d803b55, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _BaseMap2:
+        m_Texture: {fileID: 2800000, guid: 225b5d3dd6db29b4e91c6138c8775eaa, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _BumpMap:
+        m_Texture: {fileID: 2800000, guid: 7bbde472876a1104eb102f922c62a90c, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _BumpMap2:
+        m_Texture: {fileID: 2800000, guid: d16db202c394c9642bae10ef82fc464f, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _MaskMap:
+        m_Texture: {fileID: 2800000, guid: 93a5c5673d5b8944bbeae533bc234ad8, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _MaskMap2:
+        m_Texture: {fileID: 2800000, guid: 9c61e5964044f5c4293bcfb957c879cd, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    m_Ints: []
+    m_Floats:
+    - _BlendSharpness: 12
+    - _BumpScale: 0.8
+    - _BumpScale2: 0.8
+    - _MacroScale: 0.13
+    - _MacroStrength: 0.15
+    - _Metallic: 0
+    - _OcclusionStrength: 1
+    - _Smoothness: 1
+    - _Smoothness2: 1
+    - _SplitSecond: 1
+    - _TileSize: 12
+    - _TileSize2: 16
+    m_Colors:
+    - _BaseColor: {r: 1.35, g: 1.33, b: 1.3, a: 1}
+    - _BaseColor2: {r: 1.3, g: 1.27, b: 1.22, a: 1}
+    - _ClipPlane: {r: 0, g: 0, b: -1, a: -187}
+    - _Offset: {r: 0, g: 0, b: 0, a: 0}
+    - _Offset2: {r: 0, g: 0, b: 0, a: 0}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1

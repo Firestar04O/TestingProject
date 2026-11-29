@@ -3,34 +3,42 @@ using System.Text;
 using UnityEngine;
 
 /// <summary>
-/// Autenticación con credenciales simuladas (demostración local).
+/// Ingreso a la sesión de entrenamiento.
 ///
-/// Antes, el usuario y la contraseña estaban escritos en texto plano en el código.
-/// Para que el propio prototipo sea coherente con las prácticas de seguridad que
-/// promueve, ahora solo se guardan sus hashes SHA-256 con sal y la comparación se
-/// hace en tiempo constante. Las credenciales de demostración no cambian.
+/// TecsupVerse no protege ningún recurso real: el ingreso solo identifica al participante.
+/// Cualquier nombre entra con la contraseña común que entrega el facilitador. El nombre
+/// escrito se guarda en el registro de la sesión (solo si el participante acepta guardarlo
+/// al final).
 ///
-/// Nota: sigue siendo una autenticación de demostración (sin servidor, sin bloqueo
-/// por intentos ni almacenamiento seguro de usuarios); no es un mecanismo de producción.
+/// La contraseña común no está escrita en el código: se guarda su hash SHA-256 con sal y
+/// la comparación se hace en tiempo constante, coherente con las prácticas que el juego enseña.
 /// </summary>
 public class AuthenticationManager : MonoBehaviour
 {
     private const string Salt = "TecsupVerse-demo:";
 
-    // SHA-256(Salt + valor) de las credenciales de demostración.
-    private const string DemoUserHash = "839c37c3f5b4e2abf7b4bffb98d40abc2af5d17379cb43783e754bb8f6984d55";
-    private const string DemoPasswordHash = "d56541ecd4eb012800bedc63afbd54823b20f5564c9ed9077e038c261b97b896";
+    /// <summary>SHA-256(Salt + contraseña común de la sesión).</summary>
+    private const string SharedPasswordHash = "34b26969cce474ae940fdad26097df6e87c1e0ad6df51d90fa553ae9130fab9e";
 
-    public bool ValidateLogin(string username, string password)
+    /// <summary>Largo máximo del nombre que se guarda en el registro.</summary>
+    public const int MaxNameLength = 40;
+
+    public bool ValidateLogin(string participantName, string password)
     {
-        if (username == null || password == null)
+        if (password == null || string.IsNullOrEmpty(NormalizeName(participantName)))
             return false;
 
-        bool userOk = FixedTimeEquals(Hash(username), DemoUserHash);
-        bool passwordOk = FixedTimeEquals(Hash(password), DemoPasswordHash);
+        return FixedTimeEquals(Hash(password), SharedPasswordHash);
+    }
 
-        // '&' (no '&&') para no revelar por tiempo cuál de los dos campos falló.
-        return userOk & passwordOk;
+    /// <summary>Quita espacios sobrantes y recorta el nombre al largo máximo. Devuelve "" si no hay nombre.</summary>
+    public static string NormalizeName(string participantName)
+    {
+        if (string.IsNullOrWhiteSpace(participantName))
+            return string.Empty;
+
+        string name = string.Join(" ", participantName.Trim().Split(new[] { ' ', '\t' }, System.StringSplitOptions.RemoveEmptyEntries));
+        return name.Length > MaxNameLength ? name.Substring(0, MaxNameLength) : name;
     }
 
     public static string Hash(string value)

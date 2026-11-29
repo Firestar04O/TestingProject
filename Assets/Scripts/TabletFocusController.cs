@@ -60,7 +60,7 @@ public class TabletFocusController : MonoBehaviour
             return;
 
         // Durante el tutorial el jugador está congelado: Tab no abre el visor.
-        if (MinigameTutorialUI.AnyOpen)
+        if (MinigameTutorialUI.AnyOpen || SessionFlowUI.IsOpen)
             return;
 
         ToggleFocus();
@@ -69,6 +69,7 @@ public class TabletFocusController : MonoBehaviour
     private void ToggleFocus()
     {
         isFocused = !isFocused;
+        GameAudio.Play("tableta", 0.6f, isFocused ? 1.05f : 0.95f);
         if (crosshair != null)
             crosshair.SetActive(!isFocused);
 

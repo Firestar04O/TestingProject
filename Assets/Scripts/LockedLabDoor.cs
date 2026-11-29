@@ -32,6 +32,7 @@ public class LockedLabDoor : MonoBehaviour, IInteractable
         if (!unlocked)
         {
             FeedbackUI.Message(lockedMessage, 2f);
+            GameAudio.PlayAt("puerta_bloqueada", transform.position, 0.8f);
             return;
         }
 
@@ -50,6 +51,7 @@ public class LockedLabDoor : MonoBehaviour, IInteractable
     public void UnlockAndOpen()
     {
         SetUnlocked(true);
+        GameAudio.PlayAt("desbloqueo", transform.position, 0.9f);
 
         if (slidingDoor != null)
             slidingDoor.Open();
