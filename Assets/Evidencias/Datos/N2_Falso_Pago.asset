@@ -1,0 +1,23 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 68093e4dd7b08ff4d9a7d2b08964ddca, type: 3}
+  m_Name: N2_Falso_Pago
+  m_EditorClassIdentifier: Minigame::EvidenceData
+  image: {fileID: 21300000, guid: b90f3475d0060d04b82f5f899ec834d8, type: 3}
+  type: 2
+  theme: Urgencia o amenaza
+  subject: Acceso suspendido por falta de pago
+  signals:
+  - urgencia
+  - dominio
+  explanation: "Phishing: presiona con una suspensi\xF3n y pide pagar con tarjeta
+    desde un dominio ajeno (pagos-online.net)."

@@ -6,6 +6,7 @@ public class DoorOption : MonoBehaviour, IScannable
     [SerializeField] private DoorType doorType;
     [SerializeField] private bool isCorrectDoor;
     [SerializeField] private Sprite evidenceSprite;
+    [SerializeField] private EvidenceData evidenceData;
 
     [Header("Messages")]
     [SerializeField] private string interactionPrompt = "E Abrir / F Escanear";
@@ -75,9 +76,21 @@ public class DoorOption : MonoBehaviour, IScannable
 
     public void Initialize(DoorType newType, bool correct, Sprite sprite)
     {
+        Initialize(newType, correct, sprite, null);
+    }
+
+    // La evidencia aporta la explicación y las señales; se reinicia en cada uso porque las puertas se reutilizan (pool).
+    public void Initialize(DoorType newType, bool correct, Sprite sprite, EvidenceData evidence)
+    {
         doorType = newType;
         isCorrectDoor = correct;
         evidenceSprite = sprite;
+        evidenceData = evidence;
+    }
+
+    public EvidenceData GetEvidenceData()
+    {
+        return evidenceData;
     }
 
     public void SetVerificationManager(VerificationManager manager)

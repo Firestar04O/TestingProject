@@ -25,6 +25,8 @@ public class VerificationManager : MonoBehaviour
     [SerializeField] private Transform verificationCheckpoint;
 
     [Header("Level Config")]
+    [Tooltip("Niveles como assets (Assets/Evidencias/Niveles). Si hay alguno, reemplazan a la lista 'Levels'.")]
+    [SerializeField] private LevelDefinition[] levelAssets;
     [SerializeField] private LevelConfig[] levels;
     [SerializeField] private int currentLevelIndex = 0;
 
@@ -33,6 +35,10 @@ public class VerificationManager : MonoBehaviour
 
     [Header("Timing")]
     [SerializeField] private float feedbackDelay = 1.5f;
+    [Tooltip("Segundos que permanece visible la explicación de seguridad tras elegir una puerta.")]
+    [SerializeField] private float explanationDuration = 4f;
+    [Tooltip("Pausa mínima tras una elección incorrecta para leer la explicación antes de regenerar el nivel.")]
+    [SerializeField] private float wrongChoiceReadDelay = 3f;
 
     public bool VerificationActive => verificationActive;
     public bool VerificationCompleted => verificationCompleted;
@@ -42,6 +48,37 @@ public class VerificationManager : MonoBehaviour
     public void ConfigureLevels(LevelConfig[] newLevels)
     {
         levels = newLevels;
+    }
+
+    public void ConfigureLevels(LevelDefinition[] definitions)
+    {
+        levelAssets = definitions;
+        ApplyLevelAssets();
+    }
+
+    private void Awake()
+    {
+        ApplyLevelAssets();
+    }
+
+    // Los assets de nivel tienen prioridad sobre la lista serializada en la escena.
+    private void ApplyLevelAssets()
+    {
+        if (levelAssets == null || levelAssets.Length == 0)
+            return;
+
+        var configs = new System.Collections.Generic.List<LevelConfig>(levelAssets.Length);
+        foreach (LevelDefinition definition in levelAssets)
+        {
+            if (definition != null && definition.config != null)
+                configs.Add(definition.config);
+        }
+
+        if (configs.Count > 0)
+        {
+            levels = configs.ToArray();
+            GameLog.Verbose("Verification", $"{levels.Length} niveles cargados desde assets.");
+        }
     }
 
     private bool TryGetCurrentLevel(out LevelConfig level)
@@ -110,6 +147,9 @@ public class VerificationManager : MonoBehaviour
 
         ResetPlayerToCheckpoint();
 
+        SessionMetricsRecorder.Current.StartAttempt();
+        GameLog.Verbose("Verification", "Intento de verificación iniciado.");
+
         if (tutorialUI != null)
         {
             FeedbackUI.Message("Revisa las instrucciones antes de comenzar.", 2f);
@@ -129,14 +169,27 @@ public class VerificationManager : MonoBehaviour
         choosingLocked = false;
 
         if (verificationUI != null)
-            verificationUI.UpdateLevel(currentLevelIndex + 1);
+            verificationUI.UpdateLevel(currentLevelIndex + 1, LevelCount);
 
         FeedbackUI.Message("Verificación iniciada. Analiza las tres evidencias.", 2f);
         SpawnCurrentLevel();
+        MarkLevelPresented();
 
         if (timerSystem != null)
             timerSystem.StartTimer();
     }
+
+    // Registra el inicio (o reinicio) de un nivel: desde aquí se mide el tiempo de decisión
+    // y se reinicia el cupo de escaneos del nivel.
+    private void MarkLevelPresented()
+    {
+        SessionMetricsRecorder.Current.PresentLevel(currentLevelIndex);
+
+        if (ScannerSystem.Instance != null)
+            ScannerSystem.Instance.ResetLevelScans();
+    }
+
+    private float CurrentIntegrity => integritySystem != null ? integritySystem.CurrentIntegrity : 0f;
 
     public void ChooseDoor(DoorOption selectedDoor)
     {
@@ -148,18 +201,29 @@ public class VerificationManager : MonoBehaviour
 
         choosingLocked = true;
 
-        if (selectedDoor.IsCorrectDoor())
-            StartCoroutine(HandleCorrectChoice());
+        bool correct = selectedDoor.IsCorrectDoor();
+        Sprite evidence = selectedDoor.GetEvidenceSprite();
+        string evidenceName = evidence != null ? evidence.name : null;
+
+        SessionMetricsRecorder.Current.RecordChoice(
+            selectedDoor.GetDoorType(), evidenceName, correct, CurrentIntegrity);
+        GameLog.Verbose("Verification",
+            $"Nivel {currentLevelIndex + 1}: eligió {selectedDoor.GetDoorType()} ({evidenceName}) -> {(correct ? "correcta" : "incorrecta")}");
+
+        string explanation = SecurityFeedbackCatalog.GetExplanation(selectedDoor);
+
+        if (correct)
+            StartCoroutine(HandleCorrectChoice(explanation));
         else
-            StartCoroutine(HandleWrongChoice());
+            StartCoroutine(HandleWrongChoice(explanation));
     }
 
-    private IEnumerator HandleCorrectChoice()
+    private IEnumerator HandleCorrectChoice(string explanation)
     {
         if (timerSystem != null)
             timerSystem.StopTimer();
 
-        FeedbackUI.Message("Acceso permitido.", 2f);
+        FeedbackUI.Message($"Acceso permitido. {explanation}", explanationDuration);
 
         yield return new WaitForSeconds(feedbackDelay);
 
@@ -167,17 +231,18 @@ public class VerificationManager : MonoBehaviour
         NextLevel();
     }
 
-    private IEnumerator HandleWrongChoice()
+    private IEnumerator HandleWrongChoice(string explanation)
     {
         if (timerSystem != null)
             timerSystem.StopTimer();
 
-        FeedbackUI.Message("Acceso denegado.", 2f);
+        FeedbackUI.Message($"Acceso denegado. {explanation}", explanationDuration);
 
         if (integritySystem != null)
             integritySystem.TakeDamage();
 
-        yield return new WaitForSeconds(feedbackDelay);
+        // Se da tiempo extra para leer la explicación antes de regenerar el nivel.
+        yield return new WaitForSeconds(Mathf.Max(feedbackDelay, wrongChoiceReadDelay));
 
         if (!verificationActive)
             yield break;
@@ -185,6 +250,7 @@ public class VerificationManager : MonoBehaviour
         ResetPlayerToCheckpoint();
 
         SpawnCurrentLevel();
+        MarkLevelPresented();
 
         if (timerSystem != null)
             timerSystem.StartTimer();
@@ -209,12 +275,14 @@ public class VerificationManager : MonoBehaviour
         }
 
         if (verificationUI != null)
-            verificationUI.UpdateLevel(currentLevelIndex + 1);
+            verificationUI.UpdateLevel(currentLevelIndex + 1, LevelCount);
 
         FeedbackUI.Message($"Nivel {currentLevelIndex + 1}", 2f);
 
         if (doorSpawner != null)
             doorSpawner.SpawnLevel(level);
+
+        MarkLevelPresented();
 
         if (timerSystem != null)
             timerSystem.StartTimer();
@@ -243,7 +311,15 @@ public class VerificationManager : MonoBehaviour
         if (timerSystem != null)
             timerSystem.StopTimer();
 
-        FeedbackUI.Message("Verificación completada. Acceso al laboratorio habilitado.", 3f);
+        SessionMetrics metrics = SessionMetricsRecorder.Current;
+        metrics.Complete();
+        SessionMetricsRecorder.Save();
+        GameLog.Info("Verification",
+            $"Verificación completada. Aciertos {metrics.CorrectChoices}/{metrics.Choices}, sesión {metrics.SessionCode}.");
+
+        // El código se muestra para que el facilitador lo anote en la hoja del pretest/postest.
+        FeedbackUI.Message(
+            $"Verificación completada. Acceso al laboratorio habilitado.\nCódigo de sesión: {metrics.SessionCode}", 6f);
     }
 
     public void FailVerification()
@@ -268,6 +344,11 @@ public class VerificationManager : MonoBehaviour
             timerSystem.StopTimer();
 
         ResetPlayerToCheckpoint();
+
+        int strikes = strikeManager != null ? strikeManager.CurrentStrikes : 0;
+        SessionMetricsRecorder.Current.FailAttempt(strikes);
+        SessionMetricsRecorder.Save();
+        GameLog.Info("Verification", $"Intento fallido ({strikes} acumulados).");
 
         if (strikeManager != null && strikeManager.HasReachedMaxStrikes())
         {
@@ -304,6 +385,9 @@ public class VerificationManager : MonoBehaviour
         if (timerSystem != null)
             timerSystem.StopTimer();
 
+        SessionMetricsRecorder.Current.RecordTimeout(CurrentIntegrity);
+        GameLog.Verbose("Verification", $"Nivel {currentLevelIndex + 1}: tiempo agotado.");
+
         FeedbackUI.Message("Tiempo agotado.", 2f);
 
         if (integritySystem != null)
@@ -317,6 +401,7 @@ public class VerificationManager : MonoBehaviour
         ResetPlayerToCheckpoint();
 
         SpawnCurrentLevel();
+        MarkLevelPresented();
 
         if (timerSystem != null)
             timerSystem.StartTimer();
@@ -329,6 +414,10 @@ public class VerificationManager : MonoBehaviour
 
         if (consoleObject != null)
             consoleObject.SetActive(true);
+
+        // Se cierra la sesión del participante: el próximo inicio de sesión abre una nueva.
+        SessionMetricsRecorder.Current.ReturnedToLogin(strikeManager != null ? strikeManager.CurrentStrikes : 0);
+        SessionMetricsRecorder.EndSession();
 
         if (sceneController != null)
             sceneController.GoToScene("Login");

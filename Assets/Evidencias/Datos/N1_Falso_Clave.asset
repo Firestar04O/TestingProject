@@ -1,0 +1,22 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 68093e4dd7b08ff4d9a7d2b08964ddca, type: 3}
+  m_Name: N1_Falso_Clave
+  m_EditorClassIdentifier: Minigame::EvidenceData
+  image: {fileID: 21300000, guid: 8baf12b4bfe75ca4b9ba11887a3cf779, type: 3}
+  type: 2
+  theme: Dominio del remitente
+  subject: "Actualiza tu contrase\xF1a del campus"
+  signals:
+  - dominio
+  explanation: "Phishing: tecsupverse-edu.com no es el dominio oficial (.edu.pe).
+    Un guion y otra terminaci\xF3n bastan para enga\xF1ar."

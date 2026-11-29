@@ -23,7 +23,7 @@ public class SceneController : MonoBehaviour
             yield return null;
 
         float loadTime = Time.realtimeSinceStartup - t0;
-        Debug.Log($"Carga de escena '{sceneName}' en PC: {loadTime:F2} s");
+        GameLog.Info("Scene", $"Carga de escena '{sceneName}': {loadTime:F2} s");
     }
 
     //public void RestartLevel()

@@ -57,7 +57,11 @@ public class PlayerLook : MonoBehaviour
     public void EnableLook(bool value)
     {
         canLook = value;
+        // Descarta el último movimiento del mouse para que la cámara no salte al descongelarse.
+        lookInput = Vector2.zero;
     }
+
+    public bool CanLook => canLook;
     public void SetSensitivity(float horizontal, float vertical)
     {
         sensitivityX = horizontal;

@@ -1,0 +1,22 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 68093e4dd7b08ff4d9a7d2b08964ddca, type: 3}
+  m_Name: N4_Dudoso_Enlace
+  m_EditorClassIdentifier: Minigame::EvidenceData
+  image: {fileID: 21300000, guid: 803c62cd044a9354a9ea0b8bc8fd1c20, type: 3}
+  type: 1
+  theme: "Se\xF1al sutil"
+  subject: Documentos de tu curso compartidos
+  signals:
+  - "enlace enga\xF1oso"
+  explanation: "Dudoso: el texto del enlace muestra el portal oficial, pero el destino
+    real (abajo) es otro sitio. Revisa siempre a d\xF3nde lleva un enlace."

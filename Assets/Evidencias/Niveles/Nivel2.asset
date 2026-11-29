@@ -1,0 +1,37 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f3154d532ba0ef54eb38b03ca69d0b4b, type: 3}
+  m_Name: Nivel2
+  m_EditorClassIdentifier: Minigame::LevelDefinition
+  config:
+    levelNumber: 2
+    theme:
+      themeName: Urgencia o amenaza
+      evidences:
+      - {fileID: 11400000, guid: 30559c80eb761714da152d04bba31656, type: 2}
+      - {fileID: 11400000, guid: 42641bc030bf9f743a0689f1fa2b0a89, type: 2}
+      - {fileID: 11400000, guid: dded08fe518acfb4998157062242d10d, type: 2}
+      - {fileID: 11400000, guid: 57e43ea8a8fa6bf45b67d79159ccc72f, type: 2}
+      - {fileID: 11400000, guid: 21d9f4e5ec0afff47921d13df3a0240c, type: 2}
+      - {fileID: 11400000, guid: 265193318d2349343b2961d979e2fa75, type: 2}
+      verySafeSprites:
+      - {fileID: 21300000, guid: 34364d9fd53db244fb9286595f01620b, type: 3}
+      - {fileID: 21300000, guid: 97cdd0c19866eec4a9d95f9fd3e80dbd, type: 3}
+      intermediateSprites:
+      - {fileID: 21300000, guid: 0c89c652a39e87e4298a3336fe4dcb47, type: 3}
+      - {fileID: 21300000, guid: 6f6a7956689c2a040add3f1b742fb613, type: 3}
+      veryFakeSprites:
+      - {fileID: 21300000, guid: b9c2e6c84940eeb41b57247e942568f4, type: 3}
+      - {fileID: 21300000, guid: b90f3475d0060d04b82f5f899ec834d8, type: 3}
+    doorTypes: 000000000100000002000000
+    correctDoorType: 0
+  learningGoal: "Reconocer la urgencia o la amenaza como forma de presi\xF3n."

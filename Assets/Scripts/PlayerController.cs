@@ -6,6 +6,11 @@ public class PlayerController : MonoBehaviour
     [Header("Movement")]
     [SerializeField] private float moveSpeed = 5f;
 
+    [Header("Sprint (Shift)")]
+    [Tooltip("Multiplicador de velocidad mientras se mantiene Shift (o el stick izquierdo presionado en un mando).")]
+    [SerializeField] private float sprintMultiplier = 1.7f;
+    [SerializeField] private bool canSprint = true;
+
     [Header("States")]
     [SerializeField] private bool canMove = true;
     [SerializeField] private bool canInteract = true;
@@ -44,7 +49,25 @@ public class PlayerController : MonoBehaviour
         if (direction.sqrMagnitude > 1f)
             direction.Normalize();
 
-        controller.Move(direction * moveSpeed * Time.deltaTime);
+        float speed = IsSprinting ? moveSpeed * sprintMultiplier : moveSpeed;
+        controller.Move(direction * speed * Time.deltaTime);
+    }
+
+    // Se lee directamente del teclado o mando para no depender de una acción extra en el Input Actions.
+    public bool IsSprinting
+    {
+        get
+        {
+            if (!canMove || !canSprint || moveInput.sqrMagnitude < 0.01f)
+                return false;
+
+            Keyboard keyboard = Keyboard.current;
+            if (keyboard != null && (keyboard.leftShiftKey.isPressed || keyboard.rightShiftKey.isPressed))
+                return true;
+
+            Gamepad gamepad = Gamepad.current;
+            return gamepad != null && gamepad.leftStickButton.isPressed;
+        }
     }
     #endregion
 
@@ -52,6 +75,14 @@ public class PlayerController : MonoBehaviour
     public void EnableMovement(bool value)
     {
         canMove = value;
+    }
+    public void EnableSprint(bool value)
+    {
+        canSprint = value;
+    }
+    public void SetSprintMultiplier(float value)
+    {
+        sprintMultiplier = Mathf.Max(1f, value);
     }
     public void EnableInteraction(bool value)
     {

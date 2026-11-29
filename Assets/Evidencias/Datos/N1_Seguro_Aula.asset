@@ -1,0 +1,21 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 68093e4dd7b08ff4d9a7d2b08964ddca, type: 3}
+  m_Name: N1_Seguro_Aula
+  m_EditorClassIdentifier: Minigame::EvidenceData
+  image: {fileID: 21300000, guid: 9c18aa7842184014cbc73017c4de62b6, type: 3}
+  type: 0
+  theme: Dominio del remitente
+  subject: 'Cambio de aula: Taller de Unity'
+  signals: []
+  explanation: 'Seguro: dominio oficial (tecsupverse.edu.pe), mensaje informativo,
+    sin enlaces ni pedidos de datos.'

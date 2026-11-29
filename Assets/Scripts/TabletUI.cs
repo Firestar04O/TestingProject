@@ -6,6 +6,9 @@ public class TabletUI : MonoBehaviour
 {
     public static TabletUI Instance { get; private set; }
 
+    /// <summary>Correo que muestra la tableta en este momento (null si no apunta a una puerta).</summary>
+    public Sprite CurrentEvidence => evidenceImage != null && evidenceImage.enabled ? evidenceImage.sprite : null;
+
     [Header("References")]
     [SerializeField] private Image evidenceImage;
     [SerializeField] private TextMeshProUGUI statusText;
@@ -15,6 +18,12 @@ public class TabletUI : MonoBehaviour
 
     private void Awake()
     {
+        if (Instance != null && Instance != this)
+        {
+            GameLog.Warn("TabletUI", "Hay más de una TabletUI en la escena; se usará la primera.");
+            return;
+        }
+
         Instance = this;
         ClearTablet();
     }
@@ -39,8 +48,18 @@ public class TabletUI : MonoBehaviour
 
     public void ShowResult(bool safe)
     {
-        if (statusText != null)
-            statusText.text = safe ? "Puerta segura" : "Puerta insegura";
+        ShowResult(safe, null);
+    }
+
+    // El detalle explica qué indicadores sustentan el resultado (ver SecurityFeedbackCatalog).
+    // Si el texto no entra en la tableta, activar Auto Size o Overflow "Ellipsis/Scroll" en el TMP.
+    public void ShowResult(bool safe, string detail)
+    {
+        if (statusText == null)
+            return;
+
+        string verdict = safe ? "Puerta segura" : "Puerta insegura";
+        statusText.text = string.IsNullOrEmpty(detail) ? verdict : $"{verdict}\n<size=75%>{detail}</size>";
     }
 
     public void ClearTablet()

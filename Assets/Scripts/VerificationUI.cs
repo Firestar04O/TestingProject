@@ -61,10 +61,22 @@ public class VerificationUI : MonoBehaviour
             hudPause.SetActive(false);
     }
 
+    private int totalLevels = 4;
+
     public void UpdateLevel(int currentLevel)
     {
+        UpdateLevel(currentLevel, totalLevels);
+    }
+
+    // El total viene de VerificationManager.LevelCount: si se agregan niveles en el
+    // Inspector, el HUD ya no queda fijo en "de 4".
+    public void UpdateLevel(int currentLevel, int levelCount)
+    {
+        if (levelCount > 0)
+            totalLevels = levelCount;
+
         if (levelText != null)
-            levelText.text = $"Nivel {currentLevel} de 4";
+            levelText.text = $"Nivel {currentLevel} de {totalLevels}";
     }
 
     public void UpdateTimer(float currentTime)
@@ -89,7 +101,7 @@ public class VerificationUI : MonoBehaviour
         }
 
         if (integritySlider != null)
-            integritySlider.value = currentIntegrity / maxIntegrity;
+            integritySlider.value = maxIntegrity > 0f ? currentIntegrity / maxIntegrity : 0f;
     }
 
     public void UpdateStrikes(int currentStrikes, int maxStrikes)

@@ -1,0 +1,23 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 68093e4dd7b08ff4d9a7d2b08964ddca, type: 3}
+  m_Name: N2_Dudoso_Bloqueo
+  m_EditorClassIdentifier: Minigame::EvidenceData
+  image: {fileID: 21300000, guid: 6f6a7956689c2a040add3f1b742fb613, type: 3}
+  type: 1
+  theme: Urgencia o amenaza
+  subject: "\xDAltimo d\xEDa: actualiza tus datos o se bloquear\xE1 tu acceso"
+  signals:
+  - urgencia
+  - amenaza
+  explanation: "Dudoso: amenaza con bloquear tu acceso para que act\xFAes sin pensar.
+    Confirma en el portal o con la secretar\xEDa antes de hacer algo."

@@ -1,0 +1,35 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f3154d532ba0ef54eb38b03ca69d0b4b, type: 3}
+  m_Name: Nivel1
+  m_EditorClassIdentifier: Minigame::LevelDefinition
+  config:
+    levelNumber: 1
+    theme:
+      themeName: Dominio del remitente
+      evidences:
+      - {fileID: 11400000, guid: 8e954a169e1c6e847b66d893f7bf37c3, type: 2}
+      - {fileID: 11400000, guid: 93356d146c51b9d4d98466579fa219f6, type: 2}
+      - {fileID: 11400000, guid: 51e16d640d1c86a4786988a84716718d, type: 2}
+      - {fileID: 11400000, guid: c158c39950ce4a6488e46fe11b409f49, type: 2}
+      - {fileID: 11400000, guid: 0189972d7d501aa4bb633c298106ab15, type: 2}
+      verySafeSprites:
+      - {fileID: 21300000, guid: 32507a24bce4dd84998439e1265fefa8, type: 3}
+      - {fileID: 21300000, guid: 9c18aa7842184014cbc73017c4de62b6, type: 3}
+      intermediateSprites: []
+      veryFakeSprites:
+      - {fileID: 21300000, guid: 5d74c01d4d7f67b459ee0e710a00d025, type: 3}
+      - {fileID: 21300000, guid: 8baf12b4bfe75ca4b9ba11887a3cf779, type: 3}
+      - {fileID: 21300000, guid: 793b6682b96fe8f4fa90ebc6c2221547, type: 3}
+    doorTypes: 000000000200000002000000
+    correctDoorType: 0
+  learningGoal: Reconocer un dominio de remitente falso o parecido al oficial.

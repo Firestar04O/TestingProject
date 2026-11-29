@@ -10,6 +10,8 @@ public class TabletFocusController : MonoBehaviour
     [SerializeField] private Vector3 focusedLocalScale = Vector3.one;
 
     [Header("Transition")]
+    [Tooltip("Si está desactivado, Tab no mueve la tableta: solo abre el visor del correo en pantalla.")]
+    [SerializeField] private bool moveTabletOnFocus = false;
     [SerializeField] private float moveSpeed = 10f;
     [SerializeField] private GameObject crosshair;
 
@@ -57,6 +59,10 @@ public class TabletFocusController : MonoBehaviour
         if (!gameObject.activeSelf)
             return;
 
+        // Durante el tutorial el jugador está congelado: Tab no abre el visor.
+        if (MinigameTutorialUI.AnyOpen)
+            return;
+
         ToggleFocus();
     }
 
@@ -65,6 +71,15 @@ public class TabletFocusController : MonoBehaviour
         isFocused = !isFocused;
         if (crosshair != null)
             crosshair.SetActive(!isFocused);
+
+        // Al enfocar, el correo se muestra en grande para que se puedan leer sus señales.
+        if (isFocused)
+            EvidenceViewerUI.Show();
+        else
+            EvidenceViewerUI.Hide();
+
+        if (!moveTabletOnFocus)
+            return;
 
         if (isFocused)
         {
@@ -85,6 +100,7 @@ public class TabletFocusController : MonoBehaviour
     private void ResetFocus()
     {
         isFocused = false;
+        EvidenceViewerUI.Hide();
         if (crosshair != null)
             crosshair.SetActive(true);
 

@@ -1,0 +1,37 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f3154d532ba0ef54eb38b03ca69d0b4b, type: 3}
+  m_Name: Nivel3
+  m_EditorClassIdentifier: Minigame::LevelDefinition
+  config:
+    levelNumber: 3
+    theme:
+      themeName: Premio o pedido de credenciales
+      evidences:
+      - {fileID: 11400000, guid: 05fee99a1b4150a459c247679df2ee60, type: 2}
+      - {fileID: 11400000, guid: 2214ed782bec1e44ab791b79ee60c1bf, type: 2}
+      - {fileID: 11400000, guid: dd127264eb2c7f84dae3ce0a3050ec8d, type: 2}
+      - {fileID: 11400000, guid: 81affe91534dff74892ce1b6d52dbd75, type: 2}
+      - {fileID: 11400000, guid: 1da3aa26084ec9a4483c315a6102481b, type: 2}
+      - {fileID: 11400000, guid: 0b5129b9b16acf74086f6b7d1ee5e630, type: 2}
+      verySafeSprites:
+      - {fileID: 21300000, guid: ee38add7f60b87b40a0209edecb6726b, type: 3}
+      - {fileID: 21300000, guid: 72a5434bf9db4c643b1c61c6fd72513c, type: 3}
+      intermediateSprites:
+      - {fileID: 21300000, guid: 6327639795cd7164b8966a0fa28c789e, type: 3}
+      - {fileID: 21300000, guid: 4615dbe0da2c38444aed3635bba7b496, type: 3}
+      veryFakeSprites:
+      - {fileID: 21300000, guid: 43700c48aebbb8e42b34f8fabe558dab, type: 3}
+      - {fileID: 21300000, guid: cb3002644c3945847bccc868520bb29d, type: 3}
+    doorTypes: 000000000100000002000000
+    correctDoorType: 0
+  learningGoal: Reconocer premios inesperados y pedidos de credenciales o datos personales.

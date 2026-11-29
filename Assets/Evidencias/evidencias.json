@@ -1,0 +1,240 @@
+{
+  "evidences": [
+    {
+      "id": "N1_Seguro_Horario",
+      "level": 1,
+      "type": "VerySafe",
+      "theme": "Dominio del remitente",
+      "subject": "Horario de evaluaciones parciales",
+      "signals": [],
+      "explanation": "Seguro: viene del dominio oficial (tecsupverse.edu.pe), no pide datos ni tiene enlaces; solo informa y remite al portal."
+    },
+    {
+      "id": "N1_Seguro_Aula",
+      "level": 1,
+      "type": "VerySafe",
+      "theme": "Dominio del remitente",
+      "subject": "Cambio de aula: Taller de Unity",
+      "signals": [],
+      "explanation": "Seguro: dominio oficial (tecsupverse.edu.pe), mensaje informativo, sin enlaces ni pedidos de datos."
+    },
+    {
+      "id": "N1_Falso_Verificacion",
+      "level": 1,
+      "type": "VeryFake",
+      "theme": "Dominio del remitente",
+      "subject": "Verificación obligatoria de tu cuenta",
+      "signals": [
+        "dominio"
+      ],
+      "explanation": "Phishing: el remitente usa tecsupvers.edu.pe (le falta una «e»). Un dominio casi igual al oficial es la señal más común."
+    },
+    {
+      "id": "N1_Falso_Clave",
+      "level": 1,
+      "type": "VeryFake",
+      "theme": "Dominio del remitente",
+      "subject": "Actualiza tu contraseña del campus",
+      "signals": [
+        "dominio"
+      ],
+      "explanation": "Phishing: tecsupverse-edu.com no es el dominio oficial (.edu.pe). Un guion y otra terminación bastan para engañar."
+    },
+    {
+      "id": "N1_Falso_Subdominio",
+      "level": 1,
+      "type": "VeryFake",
+      "theme": "Dominio del remitente",
+      "subject": "Activa tu nuevo correo institucional",
+      "signals": [
+        "dominio"
+      ],
+      "explanation": "Phishing: el dominio real es cuentas-seguras.net; «tecsupverse.edu.pe» es solo un prefijo para aparentar."
+    },
+    {
+      "id": "N2_Seguro_Matricula",
+      "level": 2,
+      "type": "VerySafe",
+      "theme": "Urgencia o amenaza",
+      "subject": "Recordatorio: cierre de matrícula el viernes",
+      "signals": [],
+      "explanation": "Seguro: recuerda una fecha real sin amenazas, no pide datos ni incluye enlaces; dominio oficial."
+    },
+    {
+      "id": "N2_Seguro_Mantenimiento",
+      "level": 2,
+      "type": "VerySafe",
+      "theme": "Urgencia o amenaza",
+      "subject": "Mantenimiento programado del campus virtual",
+      "signals": [],
+      "explanation": "Seguro: aviso informativo del dominio oficial, sin presión, sin enlaces ni pedidos de datos."
+    },
+    {
+      "id": "N2_Dudoso_Actividad",
+      "level": 2,
+      "type": "Intermediate",
+      "theme": "Urgencia o amenaza",
+      "subject": "Aviso: actividad inusual en tu cuenta",
+      "signals": [
+        "urgencia",
+        "pedido de datos"
+      ],
+      "explanation": "Dudoso: aunque el dominio es oficial, mete prisa y pide responder con tus datos. Ante un aviso así, entra tú mismo al portal."
+    },
+    {
+      "id": "N2_Dudoso_Bloqueo",
+      "level": 2,
+      "type": "Intermediate",
+      "theme": "Urgencia o amenaza",
+      "subject": "Último día: actualiza tus datos o se bloqueará tu acceso",
+      "signals": [
+        "urgencia",
+        "amenaza"
+      ],
+      "explanation": "Dudoso: amenaza con bloquear tu acceso para que actúes sin pensar. Confirma en el portal o con la secretaría antes de hacer algo."
+    },
+    {
+      "id": "N2_Falso_Eliminacion",
+      "level": 2,
+      "type": "VeryFake",
+      "theme": "Urgencia o amenaza",
+      "subject": "ÚLTIMO AVISO: tu cuenta será eliminada en 2 horas",
+      "signals": [
+        "urgencia",
+        "amenaza",
+        "dominio"
+      ],
+      "explanation": "Phishing: urgencia extrema, amenaza de eliminar tu cuenta y un dominio falso (tecsupverse-alertas.com)."
+    },
+    {
+      "id": "N2_Falso_Pago",
+      "level": 2,
+      "type": "VeryFake",
+      "theme": "Urgencia o amenaza",
+      "subject": "Acceso suspendido por falta de pago",
+      "signals": [
+        "urgencia",
+        "dominio"
+      ],
+      "explanation": "Phishing: presiona con una suspensión y pide pagar con tarjeta desde un dominio ajeno (pagos-online.net)."
+    },
+    {
+      "id": "N3_Seguro_Concurso",
+      "level": 3,
+      "type": "VerySafe",
+      "theme": "Premio o pedido de credenciales",
+      "subject": "Resultados del concurso de proyectos",
+      "signals": [],
+      "explanation": "Seguro: anuncia un resultado sin pedir nada a cambio y remite al portal oficial."
+    },
+    {
+      "id": "N3_Seguro_Becas",
+      "level": 3,
+      "type": "VerySafe",
+      "theme": "Premio o pedido de credenciales",
+      "subject": "Convocatoria a becas 2027",
+      "signals": [],
+      "explanation": "Seguro: informa una convocatoria y pide postular solo desde el portal; no solicita datos por correo."
+    },
+    {
+      "id": "N3_Dudoso_Certificado",
+      "level": 3,
+      "type": "Intermediate",
+      "theme": "Premio o pedido de credenciales",
+      "subject": "Confirma tus datos para recibir tu certificado",
+      "signals": [
+        "pedido de credenciales"
+      ],
+      "explanation": "Dudoso: ninguna institución pide tu contraseña por correo, aunque el remitente parezca oficial (la cuenta podría estar comprometida)."
+    },
+    {
+      "id": "N3_Dudoso_Encuesta",
+      "level": 3,
+      "type": "Intermediate",
+      "theme": "Premio o pedido de credenciales",
+      "subject": "Encuesta con premio: gana una tablet",
+      "signals": [
+        "premio",
+        "pedido de datos"
+      ],
+      "explanation": "Dudoso: el premio y el pedido de DNI y celular son señales de alerta; además, la encuesta está en un sitio externo."
+    },
+    {
+      "id": "N3_Falso_Laptop",
+      "level": 3,
+      "type": "VeryFake",
+      "theme": "Premio o pedido de credenciales",
+      "subject": "¡Felicidades! Ganaste una laptop",
+      "signals": [
+        "premio",
+        "dominio"
+      ],
+      "explanation": "Phishing: premio que no esperabas, pago de un supuesto envío y dominio falso (tecsupverse-sorteos.com)."
+    },
+    {
+      "id": "N3_Falso_Beca",
+      "level": 3,
+      "type": "VeryFake",
+      "theme": "Premio o pedido de credenciales",
+      "subject": "Beca aprobada: valida tu identidad hoy",
+      "signals": [
+        "premio",
+        "pedido de credenciales",
+        "dominio"
+      ],
+      "explanation": "Phishing: beneficio inesperado, pedido de credenciales y dominio con una letra menos (tecsupvers.edu.pe)."
+    },
+    {
+      "id": "N4_Seguro_Reglamento",
+      "level": 4,
+      "type": "VerySafe",
+      "theme": "Señal sutil",
+      "subject": "Nuevo reglamento de laboratorios",
+      "signals": [],
+      "explanation": "Seguro: el enlace muestra y lleva al mismo sitio oficial (portal.tecsupverse.edu.pe), y «Responder a» coincide con el remitente."
+    },
+    {
+      "id": "N4_Seguro_Talleres",
+      "level": 4,
+      "type": "VerySafe",
+      "theme": "Señal sutil",
+      "subject": "Inscripción a talleres de verano",
+      "signals": [],
+      "explanation": "Seguro: remitente, «Responder a» y destino del enlace pertenecen al dominio oficial (tecsupverse.edu.pe)."
+    },
+    {
+      "id": "N4_Dudoso_Enlace",
+      "level": 4,
+      "type": "Intermediate",
+      "theme": "Señal sutil",
+      "subject": "Documentos de tu curso compartidos",
+      "signals": [
+        "enlace engañoso"
+      ],
+      "explanation": "Dudoso: el texto del enlace muestra el portal oficial, pero el destino real (abajo) es otro sitio. Revisa siempre a dónde lleva un enlace."
+    },
+    {
+      "id": "N4_Dudoso_Responder",
+      "level": 4,
+      "type": "Intermediate",
+      "theme": "Señal sutil",
+      "subject": "Re: Consulta sobre tu nota final",
+      "signals": [
+        "responder a distinto",
+        "pedido de datos"
+      ],
+      "explanation": "Dudoso: el remitente es oficial, pero «Responder a» envía tu respuesta a una cuenta externa (Gmail). Es una señal sutil de suplantación."
+    },
+    {
+      "id": "N4_Dudoso_Letra",
+      "level": 4,
+      "type": "Intermediate",
+      "theme": "Señal sutil",
+      "subject": "Tu constancia de estudios está lista",
+      "signals": [
+        "dominio"
+      ],
+      "explanation": "Dudoso: mira bien el dominio: tecsupverce.edu.pe usa «c» en lugar de «s». Un cambio de una sola letra es difícil de notar."
+    }
+  ]
+}

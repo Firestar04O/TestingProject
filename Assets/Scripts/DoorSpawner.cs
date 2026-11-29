@@ -66,19 +66,24 @@ public class DoorSpawner : MonoBehaviour
 
             bool isCorrect = i == correctIndex;
             Sprite evidenceSprite = null;
+            EvidenceData evidence = null;
 
             if (levelConfig.theme != null)
             {
                 evidenceSprite = GetUniqueSprite(levelConfig.theme, shuffledTypes[i]);
 
                 if (evidenceSprite != null)
+                {
                     spritesUsedThisLevel.Add(evidenceSprite);
+                    evidence = levelConfig.theme.FindEvidence(evidenceSprite);
+                }
             }
 
             door.Initialize(
                 shuffledTypes[i],
                 isCorrect,
-                evidenceSprite
+                evidenceSprite,
+                evidence
             );
 
             door.SetVerificationManager(verificationManager);

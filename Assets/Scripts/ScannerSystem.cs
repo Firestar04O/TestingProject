@@ -12,6 +12,32 @@ public class ScannerSystem : MonoBehaviour
     [SerializeField] private PlayerController playerController;
 
     [SerializeField] private float resultDisplayTime = 2f;
+
+    [Header("Diseño del desafío")]
+    [Tooltip("Escaneos permitidos por nivel. 0 = ilimitado (comportamiento original). " +
+             "Con escaneos ilimitados el jugador puede escanear las tres puertas y conocer la respuesta " +
+             "sin analizar la evidencia; se recomienda 1 para la evaluación con participantes.")]
+    [SerializeField] private int maxScansPerLevel = 0;
+
+    [Tooltip("Muestra en la tableta el motivo del resultado (indicadores de phishing) además del veredicto.")]
+    [SerializeField] private bool showExplanationOnScan = true;
+
+    private int scansUsedThisLevel;
+
+    public int MaxScansPerLevel => maxScansPerLevel;
+    public int ScansUsedThisLevel => scansUsedThisLevel;
+    public bool HasScansLeft => maxScansPerLevel <= 0 || scansUsedThisLevel < maxScansPerLevel;
+
+    public void SetMaxScansPerLevel(int value)
+    {
+        maxScansPerLevel = Mathf.Max(0, value);
+    }
+
+    public void ResetLevelScans()
+    {
+        scansUsedThisLevel = 0;
+    }
+
     public bool IsShowingResult { get; private set; }
 
     private Coroutine scanRoutine;
@@ -36,6 +62,12 @@ public class ScannerSystem : MonoBehaviour
     {
         if (target == null || isScanning || IsShowingResult)
             return;
+
+        if (!HasScansLeft)
+        {
+            FeedbackUI.Message("No quedan escaneos en este nivel. Analiza la evidencia y decide.", 2f);
+            return;
+        }
 
         currentTarget = target;
         scanRoutine = StartCoroutine(ScanRoutine());
@@ -78,11 +110,24 @@ public class ScannerSystem : MonoBehaviour
         if (target != null)
         {
             bool safe = target.IsSafe();
+            scansUsedThisLevel++;
 
             target.OnScanCompleted();
 
+            string explanation = null;
+
+            if (target is DoorOption door)
+            {
+                Sprite evidence = door.GetEvidenceSprite();
+                SessionMetricsRecorder.Current.RecordScan(
+                    door.GetDoorType(), evidence != null ? evidence.name : null, safe);
+
+                if (showExplanationOnScan)
+                    explanation = SecurityFeedbackCatalog.GetExplanation(door);
+            }
+
             if (TabletUI.Instance != null)
-                TabletUI.Instance.ShowResult(safe);
+                TabletUI.Instance.ShowResult(safe, explanation);
 
             IsShowingResult = true;
         }
