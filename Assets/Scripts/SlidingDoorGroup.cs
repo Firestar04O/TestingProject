@@ -46,6 +46,10 @@ public class SlidingDoorGroup : MonoBehaviour, IInteractable
             doorPart.closedLocalPosition = doorPart.part.localPosition;
             doorPart.openLocalPosition = doorPart.closedLocalPosition + doorPart.localOpenOffset;
         }
+
+        // La puerta empieza cerrada: sus colisionadores deben estar activos para poder apuntarle con E.
+        // (Si la escena se guardó con ellos apagados, la puerta dejaba de responder.)
+        SetCollidersEnabled(true);
     }
     public string GetInteractionPrompt()
     {

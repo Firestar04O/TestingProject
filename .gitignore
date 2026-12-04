@@ -114,3 +114,7 @@ InitTestScene*.unity*
 # Capturas de prueba del editor
 /[Aa]ssets/[Ss]creenshots/
 /[Aa]ssets/[Ss]creenshots.meta
+
+# Capturas de vista previa y respaldos de videos (no hacen falta en el repositorio; ahorran peso)
+/[Cc]apturas/PreviewPuerta/
+/Videos_originales/

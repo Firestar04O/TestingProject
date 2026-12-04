@@ -41,8 +41,56 @@ public class SessionFlowUI : MonoBehaviour
     private AspectRatioFitter pictureFitter;
     private readonly List<GameObject> highlights = new List<GameObject>();
     private RectTransform buttonRow;
+
+    // Tarjeta de instrucciones (mismo formato que «Cómo reconocer un correo de phishing»).
+    private GameObject card;
+    private TextMeshProUGUI cardTitle, cardBody, cardButtonText;
+    private Button cardButton;
+    private Action cardContinue;
+    private float cardUnlockAt;
+    private int cardLastShown = -1;
+
+    /// <summary>Segundos que el botón de una tarjeta de instrucciones queda bloqueado (para que se lea).</summary>
+    public const float CardReadSeconds = 3f;
+    public static bool CardOpen => instance != null && instance.card != null && instance.card.activeSelf && IsOpen;
     private readonly List<Button> buttons = new List<Button>();
     private readonly List<Action> keyActions = new List<Action>();
+
+    /// <summary>Segundos para responder cada correo del pretest y del postest (la SUS no tiene límite).</summary>
+    public static float QuestionSeconds = 20f;
+
+    /// <summary>
+    /// Segundos mínimos de lectura de cada correo del pretest y del postest: antes, los botones
+    /// (y las teclas 1/2) no responden. Evita respuestas sin mirar el correo.
+    /// </summary>
+    public static float QuestionMinSeconds = 2f;
+
+    /// <summary>Segundos que quedan bloqueados los botones de la pantalla final (para leer el resumen).</summary>
+    public const float FinalReadSeconds = 3f;
+
+    public const string SusNeutralLabel = "Neutral / No estoy seguro";
+    public const string DiscardConfirmTitle = "¿Seguro que no quieres guardar?";
+    public const string DiscardConfirmBody =
+        "Si eliges no guardar, no se escribe nada de tu sesión en esta PC y no se podrá recuperar.";
+
+    // Bloqueo temporal de los botones de la pantalla actual.
+    private float buttonsUnlockAt;
+    private bool buttonsLocked;
+    public bool ButtonsLocked => buttonsLocked;
+
+    // Contador de la pregunta actual (se detiene con el menú de pausa).
+    private GameObject countdownGroup;
+    private RectTransform countdownBox;
+    private Image countdownBackground;
+    private TextMeshProUGUI countdownText;
+    private RectTransform countdownBarFill;
+    private Image countdownBarImage;
+    private bool countdownActive;
+    private float countdownElapsed;
+    private int lastCountdownSecond;
+    private Action onCountdownExpired;
+
+    public float CurrentQuestionElapsed => countdownElapsed;
 
     public static SessionFlowUI Instance
     {
@@ -78,7 +126,8 @@ public class SessionFlowUI : MonoBehaviour
             return;
         }
 
-        ShowMessage(definition.title, definition.instructions + "\n\nUsa el mouse o las teclas 1 (Legítimo) y 2 (Phishing).",
+        ShowMessage(definition.title, definition.instructions + "\n\nUsa el mouse o las teclas 1 (Legítimo) y 2 (Phishing). " +
+            "Las respuestas se activan a los " + QuestionMinSeconds.ToString("0") + " segundos de ver cada correo: tómate un momento para mirarlo.",
             "Comenzar", () => ShowQuestionnaireItem(definition, 0, result, onDone));
     }
 
@@ -91,7 +140,6 @@ public class SessionFlowUI : MonoBehaviour
         }
 
         QuestionnaireDefinition.Item item = def.items[index];
-        float shownAt = Time.realtimeSinceStartup;
 
         Open();
         SetTexts(def.title, "¿Este correo es legítimo o es phishing?", $"Correo {index + 1} de {def.items.Length}");
@@ -106,10 +154,89 @@ public class SessionFlowUI : MonoBehaviour
                 isPhishing = item.isPhishing,
                 answeredPhishing = answeredPhishing,
                 correct = answeredPhishing == item.isPhishing,
-                seconds = Time.realtimeSinceStartup - shownAt
+                seconds = countdownElapsed
             });
             ShowQuestionnaireItem(def, index + 1, result, onDone);
         });
+        LockButtons(QuestionMinSeconds);
+
+        // Si se acaba el tiempo, la pregunta queda «sin respuesta» y se pasa a la siguiente.
+        StartCountdown(() =>
+        {
+            result.answers.Add(new QuestionnaireAnswer
+            {
+                id = item.id,
+                signal = item.signal,
+                isPhishing = item.isPhishing,
+                answeredPhishing = false,
+                correct = false,
+                timedOut = true,
+                seconds = QuestionSeconds
+            });
+            GameAudio.Play("tiempo_agotado", 0.5f, 1.2f);
+            ShowQuestionnaireItem(def, index + 1, result, onDone);
+        });
+    }
+
+    private void StartCountdown(Action onExpired)
+    {
+        countdownActive = true;
+        countdownElapsed = 0f;
+        lastCountdownSecond = -1;
+        onCountdownExpired = onExpired;
+        countdownGroup.SetActive(true);
+        UpdateCountdownVisuals();
+    }
+
+    private void StopCountdown()
+    {
+        countdownActive = false;
+        onCountdownExpired = null;
+        if (countdownGroup != null)
+            countdownGroup.SetActive(false);
+    }
+
+    private void TickCountdown()
+    {
+        if (!countdownActive || GamePause.IsPaused || PauseMenuUI.IsOpen)
+            return;
+
+        countdownElapsed += Time.unscaledDeltaTime;
+        UpdateCountdownVisuals();
+
+        if (countdownElapsed >= QuestionSeconds)
+        {
+            Action expired = onCountdownExpired;
+            StopCountdown();
+            keyActions.Clear(); // una tecla tardía ya no cuenta
+            expired?.Invoke();
+        }
+    }
+
+    private void UpdateCountdownVisuals()
+    {
+        float remaining = Mathf.Max(0f, QuestionSeconds - countdownElapsed);
+        int seconds = Mathf.CeilToInt(remaining);
+        countdownText.text = seconds.ToString();
+        countdownBarFill.anchorMax = new Vector2(remaining / QuestionSeconds, 1f);
+
+        Color color = seconds <= 3 ? new Color(0.95f, 0.28f, 0.25f)
+                    : seconds <= 5 ? new Color(0.98f, 0.78f, 0.22f)
+                    : new Color(0.35f, 0.82f, 0.55f);
+        countdownBackground.color = color;
+        countdownBarImage.color = color;
+
+        // Últimos 5 segundos: un tic y un pequeño salto por segundo.
+        if (seconds != lastCountdownSecond)
+        {
+            if (lastCountdownSecond >= 0 && seconds <= 5 && seconds > 0)
+                GameAudio.Play("tic", seconds <= 3 ? 0.8f : 0.5f);
+            lastCountdownSecond = seconds;
+        }
+
+        float frac = remaining - Mathf.Floor(remaining);
+        float punch = seconds <= 5 ? Mathf.Pow(frac, 4f) : 0f;
+        countdownBox.localScale = Vector3.one * (1f + 0.18f * punch);
     }
 
     public void ShowSus(Action<int[]> onDone)
@@ -117,6 +244,7 @@ public class SessionFlowUI : MonoBehaviour
         var answers = new int[QuestionnaireScoring.SusItemCount];
         ShowMessage("Tu opinión sobre el juego",
             "Lee cada frase e indica qué tan de acuerdo estás, del 1 (totalmente en desacuerdo) al 5 (totalmente de acuerdo).\n" +
+            "Si no estás seguro o no tienes opinión, marca el 3 (" + SusNeutralLabel.ToLowerInvariant() + ").\n" +
             "Puedes usar el mouse o las teclas 1 a 5.",
             "Comenzar", () => ShowSusItem(0, answers, onDone));
     }
@@ -131,10 +259,10 @@ public class SessionFlowUI : MonoBehaviour
 
         Open();
         SetTexts("Tu opinión sobre el juego", SusStatements[index] +
-            "\n\n<size=70%>1 = totalmente en desacuerdo · 5 = totalmente de acuerdo</size>",
+            "\n\n<size=70%>1 = totalmente en desacuerdo · 3 = " + SusNeutralLabel.ToLowerInvariant() + " · 5 = totalmente de acuerdo</size>",
             $"Frase {index + 1} de {answers.Length}");
         SetPicture(null);
-        SetButtons(new[] { "1", "2", "3", "4", "5" }, choice =>
+        SetButtons(new[] { "1", "2", "3\n<size=55%>" + SusNeutralLabel + "</size>", "4", "5" }, choice =>
         {
             answers[index] = choice + 1;
             ShowSusItem(index + 1, answers, onDone);
@@ -142,13 +270,62 @@ public class SessionFlowUI : MonoBehaviour
     }
 
     /// <summary>Resumen final con «Guardar mi registro» / «No guardar».</summary>
-    public void ShowFinal(string summary, Action<bool> onDecision)
+    /// <summary>
+    /// Los botones se activan tras unos segundos y están más arriba que los de la SUS, para que un
+    /// clic que venía de la última frase no caiga sobre «No guardar». «No guardar» pide confirmación.
+    /// </summary>
+    public void ShowFinal(string summary, Action<bool> onDecision, float lockSeconds = FinalReadSeconds)
     {
         Open();
         SetTexts("Resumen de tu sesión", summary,
             "Si guardas, tu nombre y tus resultados quedan solo en esta PC para el estudio. Si no, no se escribe nada.");
         SetPicture(null);
-        SetButtons(new[] { "Guardar mi registro", "No guardar" }, choice => onDecision?.Invoke(choice == 0));
+        SetButtons(new[] { "Guardar mi registro", "No guardar" }, choice =>
+        {
+            if (choice == 0)
+                onDecision?.Invoke(true);
+            else
+                ShowDiscardConfirm(summary, onDecision);
+        }, keyHints: false);
+        var bodyRect = (RectTransform)bodyText.transform;
+        bodyRect.anchorMin = new Vector2(0.12f, 0.44f);
+        bodyRect.anchorMax = new Vector2(0.88f, 0.86f);
+        Stretch(buttonRow, new Vector2(0.22f, 0.29f), new Vector2(0.78f, 0.39f));
+        LockButtons(lockSeconds);
+    }
+
+    private void ShowDiscardConfirm(string summary, Action<bool> onDecision)
+    {
+        Open();
+        SetTexts(DiscardConfirmTitle, DiscardConfirmBody, "");
+        SetPicture(null);
+        SetButtons(new[] { "Volver y guardar", "Sí, no guardar" }, choice =>
+        {
+            if (choice == 0)
+                ShowFinal(summary, onDecision, 0.6f);
+            else
+                onDecision?.Invoke(false);
+        }, keyHints: false);
+        Stretch(buttonRow, new Vector2(0.22f, 0.29f), new Vector2(0.78f, 0.39f));
+        LockButtons(1f);
+    }
+
+    /// <summary>Deja los botones visibles pero inactivos durante unos segundos.</summary>
+    public void LockButtons(float seconds)
+    {
+        buttonsLocked = seconds > 0f;
+        buttonsUnlockAt = Time.unscaledTime + seconds;
+        foreach (Button b in buttons)
+            b.interactable = !buttonsLocked;
+    }
+
+    private void UpdateButtonLock()
+    {
+        if (!buttonsLocked || Time.unscaledTime < buttonsUnlockAt)
+            return;
+        buttonsLocked = false;
+        foreach (Button b in buttons)
+            if (b != null) b.interactable = true;
     }
 
     /// <summary>Un correo con recuadros sobre las zonas donde estaba la señal (repaso).</summary>
@@ -202,8 +379,124 @@ public class SessionFlowUI : MonoBehaviour
         img.raycastTarget = false;
     }
 
+    /// <summary>
+    /// Tarjeta blanca de instrucciones con el botón dentro (como el tutorial). No responde a teclas:
+    /// hay que hacer clic, y el botón se habilita tras unos segundos para que no se salte sin leer.
+    /// </summary>
+    public void ShowCard(string title, string body, string buttonLabel, Action onContinue)
+    {
+        Open();
+        SetTexts("", "", "");
+        SetPicture(null);
+        SetButtons(new string[0], i => { }, keyHints: false);
+        SetCardVisible(true);
+
+        cardTitle.text = title;
+        cardBody.text = body;
+        cardContinue = onContinue;
+        cardButtonText.text = buttonLabel.ToUpperInvariant();
+        cardUnlockAt = Time.unscaledTime + CardReadSeconds;
+        cardLastShown = -1;
+        UpdateCardButton(buttonLabel);
+        cardButtonLabel = buttonLabel;
+    }
+
+    private string cardButtonLabel = "";
+
+    private void UpdateCardButton(string label)
+    {
+        float left = cardUnlockAt - Time.unscaledTime;
+        bool ready = left <= 0f;
+        cardButton.interactable = ready;
+        int shown = ready ? 0 : Mathf.CeilToInt(left);
+        if (shown == cardLastShown)
+            return;
+        cardLastShown = shown;
+        cardButtonText.text = ready ? label.ToUpperInvariant() : $"LEE LAS INSTRUCCIONES · {shown}";
+    }
+
+    private void SetCardVisible(bool value)
+    {
+        if (card == null)
+            return;
+        card.SetActive(value);
+        titleText.gameObject.SetActive(!value);
+        bodyText.gameObject.SetActive(!value);
+        progressText.gameObject.SetActive(!value);
+        if (!value)
+            cardContinue = null;
+    }
+
+    private void OnCardClicked()
+    {
+        if (!cardButton.interactable || cardContinue == null)
+            return;
+        Action next = cardContinue;
+        cardContinue = null;
+        GameAudio.Play("ui_click", 0.7f);
+        SetCardVisible(false);
+        next();
+    }
+
+    private void BuildCard()
+    {
+        // Fondo y medidas iguales al panel del tutorial (TutorialCard).
+        card = new GameObject("TarjetaInstrucciones", typeof(RectTransform), typeof(Image));
+        card.transform.SetParent(root.transform, false);
+        Stretch((RectTransform)card.transform, new Vector2(0.20f, 0.19f), new Vector2(0.80f, 0.81f));
+        card.GetComponent<Image>().color = Color.white;
+
+        cardTitle = CardText("Titulo", new Vector2(0.06f, 0.78f), new Vector2(0.94f, 0.94f), 42, FontStyles.Bold,
+            new Color(0.094f, 0.118f, 0.165f), TextAlignmentOptions.Center);
+        cardBody = CardText("Instrucciones", new Vector2(0.08f, 0.24f), new Vector2(0.92f, 0.76f), 27, FontStyles.Normal,
+            new Color(0.173f, 0.247f, 0.322f), TextAlignmentOptions.MidlineLeft);
+
+        var b = new GameObject("Boton", typeof(RectTransform), typeof(Image), typeof(Button));
+        b.transform.SetParent(card.transform, false);
+        Stretch((RectTransform)b.transform, new Vector2(0.22f, 0.08f), new Vector2(0.78f, 0.20f));
+        b.GetComponent<Image>().color = new Color(0.373f, 0.706f, 0.820f);
+        cardButton = b.GetComponent<Button>();
+        var colors = cardButton.colors;
+        colors.disabledColor = new Color(0.75f, 0.78f, 0.8f, 1f);
+        colors.highlightedColor = new Color(0.85f, 0.95f, 1f);
+        cardButton.colors = colors;
+        cardButton.onClick.AddListener(OnCardClicked);
+
+        var bt = new GameObject("Texto", typeof(RectTransform), typeof(TextMeshProUGUI));
+        bt.transform.SetParent(b.transform, false);
+        Stretch((RectTransform)bt.transform, Vector2.zero, Vector2.one);
+        cardButtonText = bt.GetComponent<TextMeshProUGUI>();
+        cardButtonText.fontSize = 27;
+        cardButtonText.fontStyle = FontStyles.Bold;
+        cardButtonText.characterSpacing = 4f;
+        cardButtonText.alignment = TextAlignmentOptions.Center;
+        cardButtonText.color = new Color(0.043f, 0.122f, 0.227f);
+        cardButtonText.raycastTarget = false;
+
+        card.SetActive(false);
+    }
+
+    private TextMeshProUGUI CardText(string name, Vector2 min, Vector2 max, float size, FontStyles style, Color color, TextAlignmentOptions align)
+    {
+        var go = new GameObject(name, typeof(RectTransform), typeof(TextMeshProUGUI));
+        go.transform.SetParent(card.transform, false);
+        Stretch((RectTransform)go.transform, min, max);
+        var t = go.GetComponent<TextMeshProUGUI>();
+        t.fontSize = size;
+        t.enableAutoSizing = true;
+        t.fontSizeMin = 16;
+        t.fontSizeMax = size;
+        t.fontStyle = style;
+        t.color = color;
+        t.alignment = align;
+        t.raycastTarget = false;
+        t.textWrappingMode = TextWrappingModes.Normal;
+        return t;
+    }
+
     public void Close()
     {
+        StopCountdown();
         if (root != null)
             root.SetActive(false);
     }
@@ -221,6 +514,7 @@ public class SessionFlowUI : MonoBehaviour
 
     private void SetTexts(string title, string body, string progress)
     {
+        SetCardVisible(false);
         titleText.text = title;
         bodyText.text = body;
         progressText.text = progress;
@@ -273,6 +567,10 @@ public class SessionFlowUI : MonoBehaviour
         }
         buttons.Clear();
         keyActions.Clear();
+        StopCountdown();
+        buttonsLocked = false;
+        if (buttonRow != null)
+            Stretch(buttonRow, new Vector2(0.15f, 0.08f), new Vector2(0.85f, 0.17f));
 
         for (int i = 0; i < labels.Length; i++)
         {
@@ -282,7 +580,7 @@ public class SessionFlowUI : MonoBehaviour
             bool fired = false;
             Action action = () =>
             {
-                if (fired) return;
+                if (fired || buttonsLocked) return;
                 fired = true;
                 GameAudio.Play("ui_click", 0.7f);
                 onClick?.Invoke(index);
@@ -298,7 +596,14 @@ public class SessionFlowUI : MonoBehaviour
 
     private void Update()
     {
-        if (!IsOpen || keyActions.Count == 0)
+        TickCountdown();
+        UpdateButtonLock();
+
+        if (card != null && card.activeSelf)
+            UpdateCardButton(cardButtonLabel);
+
+        // Con el menú de pausa encima, las teclas no responden a esta pantalla.
+        if (!IsOpen || keyActions.Count == 0 || PauseMenuUI.IsOpen)
             return;
 
         Keyboard k = Keyboard.current;
@@ -380,7 +685,64 @@ public class SessionFlowUI : MonoBehaviour
         layout.childControlWidth = layout.childControlHeight = true;
         layout.childForceExpandWidth = layout.childForceExpandHeight = true;
 
+        BuildCountdown();
+        BuildCard();
         root.SetActive(false);
+    }
+
+    // Contador llamativo: cuadro de color con el número grande arriba a la derecha
+    // y una barra que se vacía bajo el título.
+    private void BuildCountdown()
+    {
+        countdownGroup = new GameObject("Contador", typeof(RectTransform));
+        countdownGroup.transform.SetParent(root.transform, false);
+        Stretch((RectTransform)countdownGroup.transform, Vector2.zero, Vector2.one);
+
+        var box = new GameObject("Cuadro", typeof(RectTransform), typeof(Image));
+        box.transform.SetParent(countdownGroup.transform, false);
+        countdownBox = (RectTransform)box.transform;
+        countdownBox.anchorMin = countdownBox.anchorMax = new Vector2(0.93f, 0.92f);
+        countdownBox.sizeDelta = new Vector2(130f, 110f);
+        countdownBackground = box.GetComponent<Image>();
+        countdownBackground.raycastTarget = false;
+
+        var t = new GameObject("Numero", typeof(RectTransform), typeof(TextMeshProUGUI));
+        t.transform.SetParent(countdownBox, false);
+        Stretch((RectTransform)t.transform, new Vector2(0f, 0.22f), Vector2.one);
+        countdownText = t.GetComponent<TextMeshProUGUI>();
+        countdownText.fontSize = 66;
+        countdownText.fontStyle = FontStyles.Bold;
+        countdownText.alignment = TextAlignmentOptions.Center;
+        countdownText.color = new Color(0.08f, 0.08f, 0.2f);
+        countdownText.raycastTarget = false;
+
+        var unit = new GameObject("Unidad", typeof(RectTransform), typeof(TextMeshProUGUI));
+        unit.transform.SetParent(countdownBox, false);
+        Stretch((RectTransform)unit.transform, Vector2.zero, new Vector2(1f, 0.3f));
+        var u = unit.GetComponent<TextMeshProUGUI>();
+        u.text = "segundos";
+        u.fontSize = 18;
+        u.alignment = TextAlignmentOptions.Center;
+        u.color = new Color(0.08f, 0.08f, 0.2f);
+        u.raycastTarget = false;
+
+        var bar = new GameObject("BarraTiempo", typeof(RectTransform), typeof(Image));
+        bar.transform.SetParent(countdownGroup.transform, false);
+        var barRect = (RectTransform)bar.transform;
+        Stretch(barRect, new Vector2(0.10f, 0.785f), new Vector2(0.90f, 0.797f));
+        bar.GetComponent<Image>().color = new Color(1f, 1f, 1f, 0.15f);
+        bar.GetComponent<Image>().raycastTarget = false;
+
+        var fill = new GameObject("Relleno", typeof(RectTransform), typeof(Image));
+        fill.transform.SetParent(barRect, false);
+        countdownBarFill = (RectTransform)fill.transform;
+        countdownBarFill.anchorMin = Vector2.zero;
+        countdownBarFill.anchorMax = Vector2.one;
+        countdownBarFill.offsetMin = countdownBarFill.offsetMax = Vector2.zero;
+        countdownBarImage = fill.GetComponent<Image>();
+        countdownBarImage.raycastTarget = false;
+
+        countdownGroup.SetActive(false);
     }
 
     private TextMeshProUGUI CreateText(string name, Vector2 min, Vector2 max, float size, FontStyles style)
@@ -408,6 +770,8 @@ public class SessionFlowUI : MonoBehaviour
         var colors = button.colors;
         colors.highlightedColor = new Color(1f, 0.85f, 0.5f);
         colors.pressedColor = new Color(0.8f, 0.58f, 0.18f);
+        colors.disabledColor = new Color(0.55f, 0.55f, 0.6f, 0.55f);
+        colors.fadeDuration = 0.25f;
         button.colors = colors;
 
         var textGo = new GameObject("Texto", typeof(RectTransform), typeof(TextMeshProUGUI));
@@ -416,6 +780,9 @@ public class SessionFlowUI : MonoBehaviour
         var text = textGo.GetComponent<TextMeshProUGUI>();
         text.text = label;
         text.fontSize = 32;
+        text.enableAutoSizing = true;
+        text.fontSizeMin = 14;
+        text.fontSizeMax = 32;
         text.fontStyle = FontStyles.Bold;
         text.alignment = TextAlignmentOptions.Center;
         text.color = new Color(0.12f, 0.11f, 0.3f);

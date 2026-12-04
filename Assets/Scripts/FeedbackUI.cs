@@ -31,6 +31,10 @@ public class FeedbackUI : MonoBehaviour
 
         Instance = this;
 
+        // Indicación al mirar algo (p. ej. «E Abrir»): más grande para que se lea de un vistazo.
+        if (promptText != null)
+            promptText.fontSize = Mathf.Max(promptText.fontSize * 1.6f, 38f);
+
         HideMessageInstant();
         HidePrompt();
     }

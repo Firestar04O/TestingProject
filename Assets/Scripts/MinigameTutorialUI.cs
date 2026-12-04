@@ -19,6 +19,16 @@ public class MinigameTutorialUI : MonoBehaviour
 
     private Action onContinue;
 
+    // Al empezar el minijuego, el botón queda bloqueado unos segundos para que se lean las reglas.
+    // (Con F1 se abre como ayuda y se puede cerrar al instante.)
+    public const float ReadSeconds = 3f;
+    private float unlockAt;
+    private string continueLabel;
+    private int lastShownSecond = -1;
+    private TMP_Text continueText;
+
+    public bool IsLocked => IsOpen && Time.unscaledTime < unlockAt;
+
     /// <summary>Instrucciones: las cuatro señales de phishing que el juego enseña y los controles.</summary>
     public const string TutorialText =
         "Cada puerta muestra un correo. Solo una lleva un correo legítimo: elígela.\n\n" +
@@ -27,8 +37,8 @@ public class MinigameTutorialUI : MonoBehaviour
         "• <b>Urgencia o amenaza</b>: «tu cuenta será eliminada hoy» busca que actúes sin pensar.\n" +
         "• <b>Pedido de datos o premio</b>: nadie legítimo te pide tu contraseña por correo; desconfía de premios inesperados.\n" +
         "• <b>Enlace y «Responder a»</b>: mira a dónde lleva realmente el enlace (abajo) y a quién responderías.\n\n" +
-        "<b>Controles del minijuego:</b> Tab ver el correo en grande · " +
-        "mantén F para escanear (1 vez por nivel) · E elegir la puerta.\n" +
+        "<b>Controles del minijuego:</b> Tab o clic derecho: ver el correo en grande · " +
+        "mantén F para escanear (1 vez por nivel) · E o clic izquierdo: elegir la puerta · F1: esta ayuda.\n" +
         "Una elección incorrecta o el tiempo agotado reducen la integridad.\n\n" +
         "Presiona Enter o haz clic en Continuar.";
 
@@ -64,6 +74,9 @@ public class MinigameTutorialUI : MonoBehaviour
             panel.SetActive(true);
 
         AnyOpen = IsOpen;
+        unlockAt = continuation != null ? Time.unscaledTime + ReadSeconds : 0f;
+        lastShownSecond = -1;
+        RefreshLock();
         SetPlayerFrozen(true);
         ShowCursorForUI();
         SelectContinueButton();
@@ -71,7 +84,7 @@ public class MinigameTutorialUI : MonoBehaviour
 
     public void Continue()
     {
-        if (!IsOpen)
+        if (!IsOpen || IsLocked)
             return;
 
         Action continuation = onContinue;
@@ -81,6 +94,29 @@ public class MinigameTutorialUI : MonoBehaviour
         SetPlayerFrozen(false);
         RestoreGameplayCursor();
         continuation?.Invoke();
+    }
+
+    private void RefreshLock()
+    {
+        if (continueButton == null)
+            return;
+
+        if (continueText == null)
+        {
+            continueText = continueButton.GetComponentInChildren<TMP_Text>(true);
+            if (continueText != null)
+                continueLabel = continueText.text;
+        }
+
+        float left = unlockAt - Time.unscaledTime;
+        bool locked = IsOpen && left > 0f;
+        continueButton.interactable = !locked;
+
+        int shown = locked ? Mathf.CeilToInt(left) : 0;
+        if (shown == lastShownSecond || continueText == null)
+            return;
+        lastShownSecond = shown;
+        continueText.text = locked ? $"LEE LAS INSTRUCCIONES · {shown}" : continueLabel;
     }
 
     public void Hide()
@@ -93,8 +129,11 @@ public class MinigameTutorialUI : MonoBehaviour
 
     private void Update()
     {
-        if (!IsOpen)
+        // Con el menú de pausa encima, el tutorial no responde a Enter/Espacio.
+        if (!IsOpen || PauseMenuUI.IsOpen)
             return;
+
+        RefreshLock();
 
         // BUG corregido: si la ventana perdía el foco (salir de pantalla completa), el botón
         // quedaba sin seleccionar y el cursor bloqueado e invisible, sin forma de continuar.

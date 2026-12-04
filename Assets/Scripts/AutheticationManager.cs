@@ -28,7 +28,24 @@ public class AuthenticationManager : MonoBehaviour
         if (password == null || string.IsNullOrEmpty(NormalizeName(participantName)))
             return false;
 
-        return FixedTimeEquals(Hash(password), SharedPasswordHash);
+        return FixedTimeEquals(Hash(NormalizePassword(password)), SharedPasswordHash);
+    }
+
+    /// <summary>
+    /// La contraseña común se acepta sin importar mayúsculas, tildes ni espacios al inicio o al final:
+    /// «Admin», «aDMIN», «ádmin» y «admín» entran; «admin1» o «admn» no.
+    /// </summary>
+    public static string NormalizePassword(string password)
+    {
+        if (password == null)
+            return string.Empty;
+
+        string decomposed = password.Trim().ToLowerInvariant().Normalize(NormalizationForm.FormD);
+        var sb = new StringBuilder(decomposed.Length);
+        foreach (char c in decomposed)
+            if (System.Globalization.CharUnicodeInfo.GetUnicodeCategory(c) != System.Globalization.UnicodeCategory.NonSpacingMark)
+                sb.Append(c);
+        return sb.ToString().Normalize(NormalizationForm.FormC);
     }
 
     /// <summary>Quita espacios sobrantes y recorta el nombre al largo máximo. Devuelve "" si no hay nombre.</summary>

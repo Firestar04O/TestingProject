@@ -36,6 +36,8 @@ public class ScannerSystem : MonoBehaviour
     public void ResetLevelScans()
     {
         scansUsedThisLevel = 0;
+        EvidenceViewerUI.ClearScanResults(); // el marco de color dura hasta la siguiente ronda
+        DoorScanLabel.ClearAll();
     }
 
     public bool IsShowingResult { get; private set; }
@@ -47,6 +49,12 @@ public class ScannerSystem : MonoBehaviour
     private bool isScanning;
 
     public bool IsScanning => isScanning;
+
+    /// <summary>Progreso del escaneo en curso (0 a 1).</summary>
+    public float ScanProgress { get; private set; }
+
+    /// <summary>Correo de la puerta que se está escaneando.</summary>
+    public Sprite ScanningEvidence { get; private set; }
 
     private void Awake()
     {
@@ -66,13 +74,23 @@ public class ScannerSystem : MonoBehaviour
 
         if (!HasScansLeft)
         {
-            FeedbackUI.Message("No quedan escaneos en este nivel. Analiza la evidencia y decide.", 2f);
-            GameAudio.Play("puerta_bloqueada", 0.5f, 1.3f);
+            NotifyNoScansLeft();
             return;
         }
 
         currentTarget = target;
         scanRoutine = StartCoroutine(ScanRoutine());
+    }
+
+    /// <summary>Intento de escanear sin escaneos: aviso en la tableta (rojo) y, con Tab, en el visor.</summary>
+    public void NotifyNoScansLeft()
+    {
+        FeedbackUI.Message("No quedan escaneos en este nivel. Analiza la evidencia y decide.", 3f);
+        GameAudio.Play("puerta_bloqueada", 0.5f, 1.3f);
+        if (TabletUI.Instance != null)
+            TabletUI.Instance.FlashNoScans();
+        if (EvidenceViewerUI.IsVisible)
+            EvidenceViewerUI.Flash(EvidenceViewerUI.NoScansLeft, warning: true);
     }
 
     public void CancelScan()
@@ -93,6 +111,12 @@ public class ScannerSystem : MonoBehaviour
         currentTarget?.OnScanCancelled();
 
         currentTarget = null;
+
+        if (TabletUI.Instance != null)
+        {
+            TabletUI.Instance.HideScanProgress();
+            TabletUI.Instance.ShowStatus("Escaneo cancelado: mantén F hasta llegar al 100 %.");
+        }
     }
 
     private IEnumerator ScanRoutine()
@@ -111,7 +135,25 @@ public class ScannerSystem : MonoBehaviour
 
         scanSound = GameAudio.Play("escaneo", 0.7f, 3f / Mathf.Max(0.5f, scanDuration));
 
-        yield return new WaitForSeconds(scanDuration);
+        ScanProgress = 0f;
+        ScanningEvidence = target is DoorOption scannedDoor ? scannedDoor.GetEvidenceSprite() : null;
+        if (target is Component targetComponent)
+            DoorScanSweep.Begin(targetComponent);
+
+        // Barra de 0 a 100 % en la tableta mientras se mantiene F.
+        for (float elapsed = 0f; elapsed < scanDuration; elapsed += Time.deltaTime)
+        {
+            ScanProgress = elapsed / scanDuration;
+            if (TabletUI.Instance != null)
+                TabletUI.Instance.ShowScanProgress(elapsed / scanDuration);
+            yield return null;
+        }
+
+        if (TabletUI.Instance != null)
+        {
+            TabletUI.Instance.ShowScanProgress(1f);
+            TabletUI.Instance.HideScanProgress();
+        }
 
         GameAudio.Stop(scanSound);
         scanSound = null;
@@ -139,6 +181,12 @@ public class ScannerSystem : MonoBehaviour
                 TabletUI.Instance.ShowResult(safe, explanation);
 
             GameAudio.Play(safe ? "escaneo_seguro" : "escaneo_inseguro", 0.8f);
+
+            if (target is DoorOption resultDoor)
+            {
+                EvidenceViewerUI.MarkScanned(resultDoor.GetEvidenceSprite(), safe);
+                DoorScanLabel.Show(resultDoor, safe);
+            }
 
             IsShowingResult = true;
         }

@@ -44,9 +44,9 @@ public class PlayerLook : MonoBehaviour
     }
     private void Look()
     {
-        float mouseX = lookInput.x * sensitivityX;
+        float mouseX = lookInput.x * sensitivityX * GameSettings.MouseSensitivity;
         transform.Rotate(Vector3.up, mouseX, Space.World);
-        float mouseY = lookInput.y * sensitivityY;
+        float mouseY = lookInput.y * sensitivityY * GameSettings.MouseSensitivity;
         if (!invertY)
             mouseY *= -1f;
         pitch += mouseY;
@@ -62,6 +62,27 @@ public class PlayerLook : MonoBehaviour
     }
 
     public bool CanLook => canLook;
+
+    public float Pitch => pitch;
+
+    /// <summary>Orienta la vista (giro del cuerpo y pitch de la cámara) sin desajustar el estado interno.</summary>
+    public void SetYawPitch(float yaw, float newPitch)
+    {
+        transform.rotation = Quaternion.Euler(0f, yaw, 0f);
+        pitch = Mathf.Clamp(newPitch, minPitch, maxPitch);
+        lookInput = Vector2.zero;
+        if (cameraTarget != null)
+            cameraTarget.localRotation = Quaternion.Euler(pitch, 0f, 0f);
+    }
+
+    /// <summary>Mira al frente (sin inclinación vertical); se usa al reubicar al jugador.</summary>
+    public void ResetPitch()
+    {
+        pitch = 0f;
+        lookInput = Vector2.zero;
+        if (cameraTarget != null)
+            cameraTarget.localRotation = Quaternion.identity;
+    }
     public void SetSensitivity(float horizontal, float vertical)
     {
         sensitivityX = horizontal;

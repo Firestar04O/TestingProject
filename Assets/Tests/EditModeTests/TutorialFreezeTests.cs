@@ -59,6 +59,13 @@ public class TutorialFreezeTests
         int calls = 0;
         tutorial.Show(() => calls++);
 
+        // Los primeros 3 segundos el botón está bloqueado para que se lean las reglas.
+        Assert.That(tutorial.IsLocked, Is.True);
+        tutorial.Continue();
+        Assert.That(calls, Is.EqualTo(0), "No se puede continuar antes de tiempo.");
+
+        typeof(MinigameTutorialUI).GetField("unlockAt", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)
+            .SetValue(tutorial, 0f);
         tutorial.Continue();
         tutorial.Continue(); // un segundo Enter no debe repetir el paso
 

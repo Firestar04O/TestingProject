@@ -234,43 +234,67 @@ public class VerificationManager : MonoBehaviour
         }
 
         if (correct)
-            StartCoroutine(HandleCorrectChoice(explanation));
+            StartCoroutine(HandleCorrectChoice(explanation, selectedDoor));
         else
-            StartCoroutine(HandleWrongChoice(explanation));
+            StartCoroutine(HandleWrongChoice(explanation, selectedDoor));
     }
 
-    private IEnumerator HandleCorrectChoice(string explanation)
+    private IEnumerator HandleCorrectChoice(string explanation, DoorOption door = null)
     {
         if (timerSystem != null)
             timerSystem.StopTimer();
 
-        FeedbackUI.Message($"Acceso permitido. {explanation}", explanationDuration);
-        GameAudio.Play("acierto", 0.8f);
+        RoomLightFlash.Flash(true);
 
-        yield return new WaitForSeconds(feedbackDelay);
+        // La puerta elegida se abre y sale el cartero (acierto). Sin video, vuelve al mensaje y sonido de antes.
+        float videoStart = Time.unscaledTime;
+        yield return FeedbackVideo.Play(true, door);
+        if (Time.unscaledTime - videoStart < 0.2f)
+        {
+            FeedbackUI.Message($"Acceso permitido. {explanation}", explanationDuration);
+            GameAudio.Play("acierto", 0.8f);
+            yield return new WaitForSeconds(feedbackDelay);
+        }
 
-        ResetPlayerToCheckpoint();
+        yield return RelocateRoutine();
         NextLevel();
     }
 
-    private IEnumerator HandleWrongChoice(string explanation)
+    private IEnumerator HandleWrongChoice(string explanation, DoorOption door = null)
     {
         if (timerSystem != null)
             timerSystem.StopTimer();
 
-        FeedbackUI.Message($"Acceso denegado. {explanation}", explanationDuration);
-        GameAudio.Play("error", 0.8f);
+        RoomLightFlash.Flash(false);
+
+        // La puerta elegida se abre y el cartero resulta ser un ladrón (error). El daño se aplica al terminar (o al saltarlo): si con este error
+        // se pierde el intento, el repaso aparece recién después del video y no encima.
+        float videoStart = Time.unscaledTime;
+        yield return FeedbackVideo.Play(false, door);
+        bool hadVideo = Time.unscaledTime - videoStart >= 0.2f;
 
         if (integritySystem != null)
             integritySystem.TakeDamage();
 
-        // Se da tiempo extra para leer la explicación antes de regenerar el nivel.
-        yield return new WaitForSeconds(Mathf.Max(feedbackDelay, wrongChoiceReadDelay));
+        if (!verificationActive)
+            yield break;
+
+        FeedbackUI.Message($"Acceso denegado. {explanation}", explanationDuration);
+        if (!hadVideo)
+        {
+            GameAudio.Play("error", 0.8f);
+            // Se da tiempo extra para leer la explicación antes de regenerar el nivel.
+            yield return new WaitForSeconds(Mathf.Max(feedbackDelay, wrongChoiceReadDelay));
+        }
+        else
+        {
+            yield return new WaitForSeconds(feedbackDelay);
+        }
 
         if (!verificationActive)
             yield break;
 
-        ResetPlayerToCheckpoint();
+        yield return RelocateRoutine();
 
         SpawnCurrentLevel();
         MarkLevelPresented();
@@ -281,10 +305,16 @@ public class VerificationManager : MonoBehaviour
         choosingLocked = false;
     }
 
+    // Devuelve al jugador junto a la máquina con un fundido corto, mirando hacia las puertas.
     private void ResetPlayerToCheckpoint()
     {
+        StartCoroutine(RelocateRoutine());
+    }
+
+    private IEnumerator RelocateRoutine()
+    {
         if (player != null && verificationCheckpoint != null)
-            player.position = verificationCheckpoint.position;
+            yield return ScreenFader.Instance.Relocate(player, verificationCheckpoint);
     }
 
     public void NextLevel()
@@ -393,6 +423,15 @@ public class VerificationManager : MonoBehaviour
         }
 
         // Repaso progresivo: cada intento perdido enseña un poco más antes de reintentar.
+        StartCoroutine(ShowReviewWhenVideoEnds(strikes));
+    }
+
+    // Nunca encima del video de respuesta: espera a que termine o a que lo salten.
+    private IEnumerator ShowReviewWhenVideoEnds(int strikes)
+    {
+        while (FeedbackVideo.IsPlaying)
+            yield return null;
+
         PlayerFreeze.Set(true);
         ReviewFlow.ShowForStrike(strikes, new System.Collections.Generic.List<EvidenceData>(attemptMistakes), attemptTimeouts, () =>
         {
@@ -429,6 +468,7 @@ public class VerificationManager : MonoBehaviour
 
         FeedbackUI.Message("Tiempo agotado.", 2f);
         GameAudio.Play("tiempo_agotado", 0.8f);
+        RoomLightFlash.Flash(false);
 
         if (integritySystem != null)
             integritySystem.TakeDamage();
@@ -438,7 +478,7 @@ public class VerificationManager : MonoBehaviour
         if (!verificationActive)
             yield break;
 
-        ResetPlayerToCheckpoint();
+        yield return RelocateRoutine();
 
         SpawnCurrentLevel();
         MarkLevelPresented();

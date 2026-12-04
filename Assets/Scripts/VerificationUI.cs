@@ -23,13 +23,115 @@ public class VerificationUI : MonoBehaviour
 
     private int lastScansLeft = int.MinValue;
 
+    // Reloj grande arriba al centro (más visible que la línea del panel).
+    private RectTransform bigTimer;
+    private TextMeshProUGUI bigTimerText;
+    private Image bigTimerBackground;
+    private int bigTimerSeconds = -1;
+    public const int UrgentSeconds = 10;
+
     private void Awake()
     {
         EnsureScansText();
+        EnsureBigTimer();
+    }
+
+    private void EnsureBigTimer()
+    {
+        if (bigTimer != null || timerText == null)
+            return;
+
+        Canvas canvas = timerText.canvas != null ? timerText.canvas.rootCanvas : null;
+        if (canvas == null)
+            return;
+
+        var go = new GameObject("RelojGrande", typeof(RectTransform), typeof(Image));
+        go.transform.SetParent(canvas.transform, false);
+        bigTimer = (RectTransform)go.transform;
+        bigTimer.anchorMin = bigTimer.anchorMax = new Vector2(0.5f, 1f);
+        bigTimer.pivot = new Vector2(0.5f, 1f);
+        bigTimer.anchoredPosition = new Vector2(0f, -18f);
+        bigTimer.sizeDelta = new Vector2(230f, 96f);
+        bigTimerBackground = go.GetComponent<Image>();
+        bigTimerBackground.color = new Color(0.06f, 0.08f, 0.18f, 0.82f);
+        bigTimerBackground.raycastTarget = false;
+
+        var textGo = new GameObject("Segundos", typeof(RectTransform), typeof(TextMeshProUGUI));
+        textGo.transform.SetParent(bigTimer, false);
+        var tr = (RectTransform)textGo.transform;
+        tr.anchorMin = Vector2.zero; tr.anchorMax = Vector2.one; tr.offsetMin = tr.offsetMax = Vector2.zero;
+        bigTimerText = textGo.GetComponent<TextMeshProUGUI>();
+        bigTimerText.font = timerText.font;
+        bigTimerText.fontSize = 64;
+        bigTimerText.fontStyle = FontStyles.Bold;
+        bigTimerText.alignment = TextAlignmentOptions.Center;
+        bigTimerText.color = Color.white;
+        bigTimerText.raycastTarget = false;
+        go.SetActive(false);
+
+        // Objetivo siempre visible bajo el reloj (en las pruebas, al empezar no quedaba claro qué puerta elegir).
+        var obj = new GameObject("Objetivo", typeof(RectTransform), typeof(Image));
+        obj.transform.SetParent(canvas.transform, false);
+        objective = (RectTransform)obj.transform;
+        objective.anchorMin = objective.anchorMax = new Vector2(0.5f, 1f);
+        objective.pivot = new Vector2(0.5f, 1f);
+        objective.anchoredPosition = new Vector2(0f, -122f);
+        objective.sizeDelta = new Vector2(820f, 50f);
+        var objBg = obj.GetComponent<Image>();
+        objBg.color = new Color(0.06f, 0.08f, 0.18f, 0.72f);
+        objBg.raycastTarget = false;
+        var objTextGo = new GameObject("Texto", typeof(RectTransform), typeof(TextMeshProUGUI));
+        objTextGo.transform.SetParent(objective, false);
+        var otr = (RectTransform)objTextGo.transform;
+        otr.anchorMin = Vector2.zero; otr.anchorMax = Vector2.one; otr.offsetMin = otr.offsetMax = Vector2.zero;
+        var objText = objTextGo.GetComponent<TextMeshProUGUI>();
+        objText.font = timerText.font;
+        objText.text = ObjectiveText;
+        objText.fontSize = 28;
+        objText.alignment = TextAlignmentOptions.Center;
+        objText.color = Color.white;
+        objText.raycastTarget = false;
+        obj.SetActive(false);
+    }
+
+    public const string ObjectiveText = "Objetivo: elige la puerta con el correo <color=#5BE08A><b>SEGURO</b></color> (el legítimo)";
+    private RectTransform objective;
+
+    /// <summary>Texto del reloj grande: «0:45».</summary>
+    public static string FormatSeconds(int seconds)
+    {
+        seconds = Mathf.Max(0, seconds);
+        return $"{seconds / 60}:{seconds % 60:00}";
+    }
+
+    private void UpdateBigTimer()
+    {
+        if (bigTimer == null)
+            return;
+
+        bool inVerification = hudVerification != null && hudVerification.activeInHierarchy;
+        if (objective != null && objective.gameObject.activeSelf != inVerification)
+            objective.gameObject.SetActive(inVerification);
+
+        bool show = inVerification && bigTimerSeconds >= 0;
+        if (bigTimer.gameObject.activeSelf != show)
+            bigTimer.gameObject.SetActive(show);
+        if (!show)
+            return;
+
+        bool urgent = bigTimerSeconds <= UrgentSeconds;
+        bigTimerText.color = urgent ? new Color(1f, 0.35f, 0.3f) : Color.white;
+        bigTimerBackground.color = urgent ? new Color(0.30f, 0.05f, 0.06f, 0.88f) : new Color(0.06f, 0.08f, 0.18f, 0.82f);
+
+        // En los últimos segundos late una vez por segundo (se detiene con la pausa).
+        float beat = urgent ? Mathf.Pow(1f - Mathf.Repeat(Time.time, 1f), 3f) : 0f;
+        bigTimer.localScale = Vector3.one * (1f + 0.12f * beat);
     }
 
     private void Update()
     {
+        UpdateBigTimer();
+
         if (scansText == null || hudVerification == null || !hudVerification.activeInHierarchy)
             return;
 
@@ -138,8 +240,13 @@ public class VerificationUI : MonoBehaviour
 
     public void UpdateTimer(int displayedSecond)
     {
+        // El reloj grande reemplaza a la línea del panel.
         if (timerText != null)
-            timerText.text = $"Tiempo: {displayedSecond} s";
+            timerText.text = bigTimer != null ? "" : $"Tiempo: {displayedSecond} s";
+
+        bigTimerSeconds = displayedSecond;
+        if (bigTimerText != null)
+            bigTimerText.text = FormatSeconds(displayedSecond);
     }
 
     public void UpdateIntegrity(float currentIntegrity, float maxIntegrity)

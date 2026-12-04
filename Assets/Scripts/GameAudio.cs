@@ -15,7 +15,35 @@ public class GameAudio : MonoBehaviour
 
     /// <summary>Volumen general (0 a 1).</summary>
     public static float MasterVolume = 1f;
+    /// <summary>Música y ambiente (0 a 1). Hoy solo hay ambiente; la música usaría el mismo canal.</summary>
+    public static float MusicVolume = 1f;
+    /// <summary>Efectos de sonido (0 a 1).</summary>
+    public static float SfxVolume = 1f;
+    /// <summary>Volumen base del ambiente (antes de los ajustes del jugador).</summary>
     public static float AmbienceVolume = 0.18f;
+
+    private const string PrefMaster = "tv_vol_master", PrefMusic = "tv_vol_music", PrefSfx = "tv_vol_sfx";
+
+    /// <summary>Cambia los volúmenes, los aplica al instante y los guarda en esta PC.</summary>
+    public static void SetVolumes(float master, float music, float sfx)
+    {
+        MasterVolume = Mathf.Clamp01(master);
+        MusicVolume = Mathf.Clamp01(music);
+        SfxVolume = Mathf.Clamp01(sfx);
+        PlayerPrefs.SetFloat(PrefMaster, MasterVolume);
+        PlayerPrefs.SetFloat(PrefMusic, MusicVolume);
+        PlayerPrefs.SetFloat(PrefSfx, SfxVolume);
+        PlayerPrefs.Save();
+        if (instance != null && instance.ambience != null)
+            instance.ambience.volume = AmbienceVolume * MusicVolume * MasterVolume;
+    }
+
+    private static void LoadVolumes()
+    {
+        MasterVolume = PlayerPrefs.GetFloat(PrefMaster, 1f);
+        MusicVolume = PlayerPrefs.GetFloat(PrefMusic, 1f);
+        SfxVolume = PlayerPrefs.GetFloat(PrefSfx, 1f);
+    }
 
     private static GameAudio instance;
     private static readonly Dictionary<string, AudioClip> cache = new Dictionary<string, AudioClip>();
@@ -67,6 +95,7 @@ public class GameAudio : MonoBehaviour
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     private static void Bootstrap()
     {
+        LoadVolumes();
         Ensure();
     }
 
@@ -110,7 +139,7 @@ public class GameAudio : MonoBehaviour
         if (player != null)
         {
             ambience.clip = Clip("ambiente");
-            ambience.volume = AmbienceVolume * MasterVolume;
+            ambience.volume = AmbienceVolume * MusicVolume * MasterVolume;
             if (ambience.clip != null && !ambience.isPlaying)
                 ambience.Play();
         }
@@ -152,7 +181,7 @@ public class GameAudio : MonoBehaviour
             source.transform.position = position.Value;
 
         source.clip = clip;
-        source.volume = Mathf.Clamp01(volume * MasterVolume);
+        source.volume = Mathf.Clamp01(volume * SfxVolume * MasterVolume);
         source.pitch = pitch;
         source.loop = false;
         source.Play();

@@ -40,6 +40,18 @@ public class SessionFlowController : MonoBehaviour
     [SerializeField] private string loginScene = "Login";
 
     private bool endStarted;
+
+    /// <summary>Instrucciones de movimiento que se muestran después del pretest.</summary>
+    public const string MovementInstructions =
+        "Ahora recorre el campus de TecsupVerse. En la <b>sala de verificación</b> tendrás que elegir " +
+        "la puerta cuyo correo sea <b>legítimo</b>.\n\n" +
+        "<b>Controles</b>\n" +
+        "•  <b>W A S D</b>: moverte\n" +
+        "•  <b>Mouse</b>: mirar alrededor\n" +
+        "•  <b>Shift</b>: correr\n" +
+        "•  <b>E</b> o <b>clic izquierdo</b>: interactuar (abrir puertas, usar la consola)\n" +
+        "•  <b>Esc</b>: pausa y ajustes (volumen y sensibilidad del mouse)\n\n" +
+        "Las reglas del minijuego se explican al llegar a la consola de verificación.";
     private LabSeat labSeat;
     private bool seatAnnounced;
     private bool labWelcomeShown;
@@ -110,9 +122,7 @@ public class SessionFlowController : MonoBehaviour
         {
             metrics.RecordQuestionnaire(result);
             GameLog.Info("Session", $"Pretest: {metrics.Pretest.correct}/{metrics.Pretest.total}");
-            SessionFlowUI.Instance.ShowMessage("¡Listo!",
-                "Ahora recorre el campus de TecsupVerse. En la sala de verificación tendrás que elegir la puerta " +
-                "cuyo correo sea legítimo.\n\nMuévete con WASD, corre con Shift y usa E para interactuar.",
+            SessionFlowUI.Instance.ShowCard("Antes de empezar: cómo moverte", MovementInstructions,
                 "Empezar", () => done = true);
         });
 

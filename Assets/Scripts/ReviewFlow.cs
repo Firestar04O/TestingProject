@@ -71,6 +71,9 @@ public static class EmailZones
 /// </summary>
 public static class ReviewFlow
 {
+    /// <summary>Segundos que los botones del repaso quedan bloqueados para que se lea.</summary>
+    public const float ReadSeconds = 2f;
+
     public const string BasicChecklist =
         "Antes de reintentar, revisa cada correo en este orden:\n\n" +
         "<b>1. Remitente:</b> ¿el dominio es exactamente @tecsupverse.edu.pe?\n" +
@@ -95,6 +98,7 @@ public static class ReviewFlow
         if (level == 1)
         {
             SessionFlowUI.Instance.ShowMessage("Repaso: en qué fijarte", BasicChecklist, "Reintentar", finish);
+            SessionFlowUI.Instance.LockButtons(ReadSeconds);
             return;
         }
 
@@ -111,6 +115,7 @@ public static class ReviewFlow
         if (mistakes.Count == 0)
         {
             SessionFlowUI.Instance.ShowMessage("Repaso", BasicChecklist + extra, closing, finish);
+            SessionFlowUI.Instance.LockButtons(ReadSeconds);
             return;
         }
 
@@ -119,6 +124,7 @@ public static class ReviewFlow
             : intro + extra;
 
         SessionFlowUI.Instance.ShowMessage("Repaso: tus errores", header, "Ver correos", () => ShowMistake(mistakes, 0, closing, finish));
+        SessionFlowUI.Instance.LockButtons(ReadSeconds);
     }
 
     private static void ShowMistake(List<EvidenceData> mistakes, int index, string closing, Action finish)
@@ -134,10 +140,13 @@ public static class ReviewFlow
         var hints = new StringBuilder();
         if (e.signals != null)
         {
+            var seen = new HashSet<string>(); // «urgencia» y «amenaza» comparten consejo: sin repetir
             foreach (string s in e.signals)
             {
                 zones.AddRange(EmailZones.ForSignal(s));
-                hints.Append("• ").Append(EmailZones.Hint(s)).Append('\n');
+                string hint = EmailZones.Hint(s);
+                if (seen.Add(hint))
+                    hints.Append("• ").Append(hint).Append('\n');
             }
         }
 
@@ -154,6 +163,7 @@ public static class ReviewFlow
             $"Correo {index + 1} de {mistakes.Count}",
             last ? closing : "Siguiente",
             () => ShowMistake(mistakes, index + 1, closing, finish));
+        SessionFlowUI.Instance.LockButtons(ReadSeconds);
     }
 
     private static List<EvidenceData> Distinct(IList<EvidenceData> list)

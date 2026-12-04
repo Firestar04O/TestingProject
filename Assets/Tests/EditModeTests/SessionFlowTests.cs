@@ -184,7 +184,10 @@ public class SessionFlowTests
         StringAssert.Contains("1/1", TabletUI.ScanHint(1, 1));
         StringAssert.Contains("0/1", TabletUI.ScanHint(0, 1));
         StringAssert.Contains("ilimitados", TabletUI.ScanHint(0, 0));
-        StringAssert.Contains("<b>Tab</b> para ampliar", TabletUI.ScanHint(1, 1));
+        StringAssert.Contains("<b>Tab</b>/<b>clic der.</b> ampliar", TabletUI.ScanHint(1, 1));
+        Assert.That(TabletUI.ScanHint(1, 1).IndexOf("Tab"), Is.LessThan(TabletUI.ScanHint(1, 1).IndexOf("escanear")),
+            "Tab va antes que F escanear.");
+        StringAssert.Contains("<b>F1</b> ayuda", TabletUI.ScanHint(1, 1));
     }
 
     [Test]

@@ -127,7 +127,7 @@ public class SessionMetricsTests
 
         Assert.That(auth.ValidateLogin("Ana Torres", "admin"), Is.True);
         Assert.That(auth.ValidateLogin("cualquier nombre", "admin"), Is.True);
-        Assert.That(auth.ValidateLogin("Ana", "Admin"), Is.False, "La contraseña distingue mayúsculas.");
+        Assert.That(auth.ValidateLogin("Ana", "Admin"), Is.True, "Se acepta sin importar mayúsculas.");
         Assert.That(auth.ValidateLogin("Ana", "admin1"), Is.False);
         Assert.That(auth.ValidateLogin("", "admin"), Is.False, "Sin nombre no se entra.");
         Assert.That(auth.ValidateLogin("   ", "admin"), Is.False);

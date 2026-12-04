@@ -56,6 +56,8 @@ public class QuestionnaireAnswer
     public bool answeredPhishing;
     public bool correct;
     public float seconds;
+    /// <summary>Se acabó el tiempo sin responder (cuenta como incorrecta).</summary>
+    public bool timedOut;
 }
 
 [Serializable]
@@ -64,6 +66,7 @@ public class QuestionnaireResult
     public string form;
     public int total;
     public int correct;
+    public int unanswered;
     public List<QuestionnaireAnswer> answers = new List<QuestionnaireAnswer>();
 
     public bool HasData => total > 0;
@@ -86,6 +89,8 @@ public class SessionReport
     public string sessionId;
     public string sessionCode;
     public string participantName;
+    /// <summary>N.° de participante que pone el facilitador en el Login ("" si no se puso).</summary>
+    public string participantNumber;
     public string startedUtc;
     public string appVersion;
     public int attempts;
@@ -153,6 +158,7 @@ public class SessionMetrics
     public string SessionId { get; }
     public string SessionCode { get; }
     public string ParticipantName { get; }
+    public string ParticipantNumber { get; }
     public DateTime StartedUtc { get; }
 
     public IReadOnlyList<SessionEvent> Events => events;
@@ -169,8 +175,9 @@ public class SessionMetrics
     public int[] SusAnswers { get; private set; }
     public int SusScore => QuestionnaireScoring.Sus(SusAnswers);
 
-    public SessionMetrics(Func<float> clock = null, string sessionCode = null, string participantName = null)
+    public SessionMetrics(Func<float> clock = null, string sessionCode = null, string participantName = null, string participantNumber = null)
     {
+        ParticipantNumber = SessionArchive.NormalizeParticipantNumber(participantNumber);
         this.clock = clock ?? (() => Time.realtimeSinceStartup);
         StartedUtc = DateTime.UtcNow;
         SessionCode = string.IsNullOrEmpty(sessionCode) ? CreateCode() : sessionCode;
@@ -295,6 +302,7 @@ public class SessionMetrics
 
         result.total = result.answers.Count;
         result.correct = QuestionnaireScoring.CountCorrect(result.answers);
+        result.unanswered = result.answers.Count(a => a != null && a.timedOut);
 
         if (string.Equals(result.form, "Postest", StringComparison.OrdinalIgnoreCase))
             Postest = result;
@@ -376,6 +384,7 @@ public class SessionMetrics
             sessionId = SessionId,
             sessionCode = SessionCode,
             participantName = ParticipantName,
+            participantNumber = ParticipantNumber ?? "",
             startedUtc = StartedUtc.ToString("o", CultureInfo.InvariantCulture),
             appVersion = Application.version,
             attempts = Attempts,
@@ -461,7 +470,10 @@ public static class SessionArchive
 
     public const string SummaryHeader =
         "session_id,codigo,nombre,inicio_utc,completo,intentos,elecciones,aciertos,precision,tiempos_agotados,escaneos,duracion_s," +
-        "pretest_aciertos,pretest_total,postest_aciertos,postest_total,sus,senales_falladas,repasos_vistos";
+        "pretest_aciertos,pretest_total,postest_aciertos,postest_total,sus,senales_falladas,repasos_vistos,pretest_sin_respuesta,postest_sin_respuesta,participante";
+
+    /// <summary>Índice de la columna «participante» en el resumen.</summary>
+    private const int ParticipantColumn = 21;
 
     public static string DefaultFolder
     {
@@ -493,6 +505,7 @@ public static class SessionArchive
             File.WriteAllText(basePath + "_eventos.csv", metrics.ToCsv(), Encoding.UTF8);
 
             string summaryPath = Path.Combine(folder, SummaryFileName);
+            UpgradeSummaryHeader(summaryPath);
             bool newFile = !File.Exists(summaryPath);
             using (var writer = new StreamWriter(summaryPath, true, new UTF8Encoding(newFile)))
             {
@@ -534,8 +547,117 @@ public static class SessionArchive
             r.postest != null && r.postest.HasData ? r.postest.total.ToString(ci) : "",
             r.susScore >= 0 ? r.susScore.ToString(ci) : "",
             CsvUtil.Escape(string.Join("; ", r.missedSignals)),
-            r.reviewsSeen.ToString(ci)
+            r.reviewsSeen.ToString(ci),
+            r.pretest != null && r.pretest.HasData ? r.pretest.unanswered.ToString(ci) : "",
+            r.postest != null && r.postest.HasData ? r.postest.unanswered.ToString(ci) : "",
+            CsvUtil.Escape(r.participantNumber)
         });
+    }
+
+    /// <summary>
+    /// Si el resumen se creó con una versión anterior (menos columnas), actualiza solo la cabecera.
+    /// Las columnas nuevas van al final, así que las filas antiguas siguen siendo válidas.
+    /// </summary>
+    public static void UpgradeSummaryHeader(string summaryPath)
+    {
+        if (!File.Exists(summaryPath))
+            return;
+
+        string[] lines = File.ReadAllLines(summaryPath, Encoding.UTF8);
+        if (lines.Length == 0 || lines[0].TrimStart('\uFEFF') == SummaryHeader)
+            return;
+
+        if (!SummaryHeader.StartsWith(lines[0].TrimStart('\uFEFF'), StringComparison.Ordinal))
+            return; // cabecera desconocida: no se toca.
+
+        lines[0] = SummaryHeader;
+        File.WriteAllLines(summaryPath, lines, new UTF8Encoding(true));
+    }
+
+    /// <summary>Deja solo dígitos (máx. 4). "" si no hay número.</summary>
+    public static string NormalizeParticipantNumber(string value)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+            return "";
+        var sb = new StringBuilder();
+        foreach (char c in value.Trim())
+            if (c >= '0' && c <= '9' && sb.Length < 4)
+                sb.Append(c);
+        string s = sb.ToString().TrimStart('0');
+        return s.Length == 0 && sb.Length > 0 ? "0" : s;
+    }
+
+    /// <summary>Números de participante ya usados en el resumen (columna «participante»).</summary>
+    public static HashSet<string> UsedParticipantNumbers(string folder = null)
+    {
+        var used = new HashSet<string>();
+        string path = Path.Combine(string.IsNullOrEmpty(folder) ? DefaultFolder : folder, SummaryFileName);
+        if (!File.Exists(path))
+            return used;
+        try
+        {
+            string[] lines = File.ReadAllLines(path, Encoding.UTF8);
+            for (int i = 1; i < lines.Length; i++)
+            {
+                List<string> cells = SplitCsvLine(lines[i]);
+                if (cells.Count > ParticipantColumn)
+                {
+                    string n = NormalizeParticipantNumber(cells[ParticipantColumn]);
+                    if (n.Length > 0)
+                        used.Add(n);
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            GameLog.Warn("Metrics", $"No se pudo leer el resumen: {ex.Message}");
+        }
+        return used;
+    }
+
+    /// <summary>
+    /// Número sugerido para el siguiente participante: el mayor usado + 1, o, si las sesiones
+    /// antiguas no tienen número, la cantidad de filas del resumen + 1.
+    /// </summary>
+    public static int NextParticipantNumber(string folder = null)
+    {
+        string path = Path.Combine(string.IsNullOrEmpty(folder) ? DefaultFolder : folder, SummaryFileName);
+        int rows = 0;
+        try
+        {
+            if (File.Exists(path))
+                rows = File.ReadAllLines(path, Encoding.UTF8).Skip(1).Count(l => !string.IsNullOrWhiteSpace(l));
+        }
+        catch (Exception) { }
+
+        int max = 0;
+        foreach (string n in UsedParticipantNumbers(folder))
+            if (int.TryParse(n, out int v) && v > max)
+                max = v;
+
+        return Math.Max(max, rows) + 1;
+    }
+
+    public static List<string> SplitCsvLine(string line)
+    {
+        var cells = new List<string>();
+        var sb = new StringBuilder();
+        bool quoted = false;
+        for (int i = 0; i < line.Length; i++)
+        {
+            char c = line[i];
+            if (quoted)
+            {
+                if (c == '"' && i + 1 < line.Length && line[i + 1] == '"') { sb.Append('"'); i++; }
+                else if (c == '"') quoted = false;
+                else sb.Append(c);
+            }
+            else if (c == '"') quoted = true;
+            else if (c == ',') { cells.Add(sb.ToString()); sb.Length = 0; }
+            else sb.Append(c);
+        }
+        cells.Add(sb.ToString());
+        return cells;
     }
 
     public static string ToReadableText(SessionReport r)
@@ -544,6 +666,8 @@ public static class SessionArchive
         sb.AppendLine("TecsupVerse — registro de la sesión de entrenamiento");
         sb.AppendLine("====================================================");
         sb.AppendLine($"Participante: {(string.IsNullOrEmpty(r.participantName) ? "(sin nombre)" : r.participantName)}");
+        if (!string.IsNullOrEmpty(r.participantNumber))
+            sb.AppendLine($"N.° de participante: {r.participantNumber}");
         sb.AppendLine($"Código de sesión: {r.sessionCode}");
         sb.AppendLine($"Inicio (UTC): {r.startedUtc}");
         sb.AppendLine($"Duración: {r.totalSeconds / 60f:0.0} min");
@@ -561,9 +685,9 @@ public static class SessionArchive
             sb.AppendLine($"Repasos vistos tras perder un intento: {r.reviewsSeen}");
         sb.AppendLine();
         if (r.pretest != null && r.pretest.HasData)
-            sb.AppendLine($"Pretest: {r.pretest.correct} de {r.pretest.total}");
+            sb.AppendLine($"Pretest: {r.pretest.correct} de {r.pretest.total} (sin responder a tiempo: {r.pretest.unanswered})");
         if (r.postest != null && r.postest.HasData)
-            sb.AppendLine($"Postest: {r.postest.correct} de {r.postest.total}");
+            sb.AppendLine($"Postest: {r.postest.correct} de {r.postest.total} (sin responder a tiempo: {r.postest.unanswered})");
         if (r.susScore >= 0)
             sb.AppendLine($"Usabilidad (SUS): {r.susScore} de 100");
         return sb.ToString();
@@ -597,9 +721,9 @@ public static class SessionMetricsRecorder
     public static bool HasSession => current != null;
 
     /// <summary>Abre una sesión nueva para el participante que acaba de ingresar.</summary>
-    public static SessionMetrics BeginSession(string participantName, string sessionCode = null)
+    public static SessionMetrics BeginSession(string participantName, string sessionCode = null, string participantNumber = null)
     {
-        current = new SessionMetrics(null, sessionCode, participantName);
+        current = new SessionMetrics(null, sessionCode, participantName, participantNumber);
         GameLog.Info("Metrics", $"Sesión iniciada: {current.SessionId}");
         return current;
     }
